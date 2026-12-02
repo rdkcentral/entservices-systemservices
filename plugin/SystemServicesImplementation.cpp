@@ -715,11 +715,11 @@ namespace WPEFramework
                     string currentPowerState = params["currentPowerState"].String();
                     if (powerState == "DEEP_SLEEP")
                     {
-                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("DeepSleep Enter");
+                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Enter");
                     }
                     else if (currentPowerState == "DEEP_SLEEP")
                     {
-                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("DeepSleep Exit");
+                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Wakeup");
                     }
 
                     while (index != _systemServicesNotification.end()) 
