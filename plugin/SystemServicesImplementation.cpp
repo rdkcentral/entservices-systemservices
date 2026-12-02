@@ -78,6 +78,7 @@
 #include "UtilsfileExists.h"
 #include "UtilsgetFileContent.h"
 #include "UtilsProcess.h"
+#include "UtilsOpenTelemetry.h"
 
 using namespace std;
 using namespace WPEFramework;
@@ -378,10 +379,15 @@ namespace WPEFramework
             if (regcomp_ret != 0) {
                 LOGERR("Failed to compile regex pattern");
             }
+
+            LOGINFO("Utils::OpenTelemetry::init called");
+            Utils::OpenTelemetry::init();
         }
 
         SystemServicesImplementation::~SystemServicesImplementation()
         {
+            LOGINFO("Utils::OpenTelemetry::uninit called");
+            Utils::OpenTelemetry::uninit();
             regfree (&m_regexUnallowedChars);
 
             if (_powerManagerPlugin) {
@@ -707,6 +713,14 @@ namespace WPEFramework
                 {
                     string powerState = params["powerState"].String();
                     string currentPowerState = params["currentPowerState"].String();
+                    if (powerState == "DEEP_SLEEP")
+                    {
+                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("DeepSleep Enter");
+                    }
+                    else if (currentPowerState == "DEEP_SLEEP")
+                    {
+                        auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("DeepSleep Exit");
+                    }
 
                     while (index != _systemServicesNotification.end()) 
                     {
