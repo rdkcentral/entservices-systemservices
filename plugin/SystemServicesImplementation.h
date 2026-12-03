@@ -223,6 +223,49 @@ namespace WPEFramework
                 const Event _event;
                 JsonObject _params;
         };
+
+        class EXTERNAL PowerModePreChangeJob : public Core::IDispatch {
+        protected:
+            PowerModePreChangeJob(SystemServicesImplementation* systemServicesImplementation, PowerState currentState, PowerState newState, int transactionId, int stateChangeAfter)
+                : _systemServicesImplementation(systemServicesImplementation)
+                , _currentState(currentState)
+                , _newState(newState)
+                , _transactionId(transactionId)
+                , _stateChangeAfter(stateChangeAfter)
+            {
+                _systemServicesImplementation->AddRef();
+            }
+
+        public:
+            PowerModePreChangeJob() = delete;
+            PowerModePreChangeJob(const PowerModePreChangeJob&) = delete;
+            PowerModePreChangeJob& operator=(const PowerModePreChangeJob&) = delete;
+            ~PowerModePreChangeJob() override
+            {
+                _systemServicesImplementation->Release();
+            }
+
+            static Core::ProxyType<Core::IDispatch> Create(SystemServicesImplementation* systemServicesImplementation, PowerState currentState, PowerState newState, int transactionId, int stateChangeAfter)
+            {
+#ifndef USE_THUNDER_R4
+                return Core::proxy_cast<Core::IDispatch>(Core::ProxyType<PowerModePreChangeJob>::Create(systemServicesImplementation, currentState, newState, transactionId, stateChangeAfter));
+#else
+                return Core::ProxyType<Core::IDispatch>(Core::ProxyType<PowerModePreChangeJob>::Create(systemServicesImplementation, currentState, newState, transactionId, stateChangeAfter));
+#endif
+            }
+
+            void Dispatch() override
+            {
+                _systemServicesImplementation->OnPowerModePreChangeAsync(_currentState, _newState, _transactionId, _stateChangeAfter);
+            }
+
+        private:
+            SystemServicesImplementation* _systemServicesImplementation;
+            const PowerState _currentState;
+            const PowerState _newState;
+            const int _transactionId;
+            const int _stateChangeAfter;
+        };
         public:
             virtual Core::hresult Register(Exchange::ISystemServices::INotification *notification) override ;
             virtual Core::hresult Unregister(Exchange::ISystemServices::INotification *notification) override;
@@ -369,6 +412,7 @@ namespace WPEFramework
             void registerEventHandlers();
             void OnPowerModeChanged(const PowerState currentState, const PowerState newState);
             void OnPowerModePreChange(const PowerState currentState,const PowerState newState, const int transactionId, const int stateChangeAfter);
+            void OnPowerModePreChangeAsync(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter);
             std::string powerModeEnumToString(PowerState state);
             void OnNetworkStandbyModeChanged(const bool enabled);
             void OnThermalModeChanged(const ThermalTemperature currentThermalLevel, const ThermalTemperature newThermalLevel, const float currentTemperature);

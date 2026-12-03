@@ -631,6 +631,14 @@ namespace WPEFramework
 
         void SystemServicesImplementation::OnPowerModePreChange(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter)
         {
+            LOGINFO("Scheduling PowerModePreChange processing on a worker thread");
+             _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeClientId, transactionId, 1);
+            Core::IWorkerPool::Instance().Submit(PowerModePreChangeJob::Create(this, currentState, newState, transactionId, stateChangeAfter));
+            return;
+        }
+
+        void SystemServicesImplementation::OnPowerModePreChangeAsync(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter)
+        {
             LOGINFO("PowerModePreChange: Current State %s, New State %s, Transaction ID %d, State Change After %d\n",
                     powerModeEnumToString(currentState).c_str(),
                     powerModeEnumToString(newState).c_str(),
@@ -775,29 +783,6 @@ namespace WPEFramework
                 {
                     string powerState = params["powerState"].String();
                     string currentPowerState = params["currentPowerState"].String();
-
-                    {
-                        char value[256] = {0};
-                        snprintf(value, sizeof(value), "power state changed from");
-                        t2_event_s((char*)"PwrStateChng_split", value);
-
-                        if (currentPowerState == "ON" && powerState == "LIGHT_SLEEP")
-                        {
-                            t2_event_d((char*)"SYST_INFO_ThunderSleep1", 1);
-                        }
-                        else if (currentPowerState == "LIGHT_SLEEP" && powerState == "DEEP_SLEEP")
-                        {
-                            t2_event_d((char*)"SYST_INFO_ThunderSleep2", 1);
-                        }
-                        else if (currentPowerState == "DEEP_SLEEP" && powerState == "LIGHT_SLEEP")
-                        {
-                            t2_event_d((char*)"SYST_INFO_ThunderWake1", 1);
-                        }
-                        else if (currentPowerState == "LIGHT_SLEEP" && powerState == "ON")
-                        {
-                            t2_event_d((char*)"SYST_INFO_ThunderWake2", 1);
-                        }
-                    }
 
                     while (index != _systemServicesNotification.end()) 
                     {
