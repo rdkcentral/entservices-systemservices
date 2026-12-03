@@ -382,12 +382,14 @@ namespace WPEFramework
 
             LOGINFO("Utils::OpenTelemetry::init called");
             Utils::OpenTelemetry::init();
+            LOGINFO("Utils::OpenTelemetry::init returned");
         }
 
         SystemServicesImplementation::~SystemServicesImplementation()
         {
             LOGINFO("Utils::OpenTelemetry::uninit called");
             Utils::OpenTelemetry::uninit();
+            LOGINFO("Utils::OpenTelemetry::uninit returned");
             regfree (&m_regexUnallowedChars);
 
             if (_powerManagerPlugin) {
@@ -711,15 +713,22 @@ namespace WPEFramework
 
                 case SYSTEMSERVICES_EVT_ONSYSTEMPOWERSTATECHANGED:
                 {
+                    LOGINFO("Restoring W3C trace context into JobContext m_tracecontext parent:%s state:%s ", m_tracecontext.TraceParent().c_str(), m_tracecontext.TraceState().c_str());
+                    Core::JobContext::Instance().TraceContextW3C() = m_tracecontext;
+                    LOGINFO("W3C trace context restored");
                     string powerState = params["powerState"].String();
                     string currentPowerState = params["currentPowerState"].String();
                     if (powerState == "DEEP_SLEEP")
                     {
+                        LOGINFO("OpenTelemetry StartSpan called: SystemServices DeepSleep Enter");
                         auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Enter");
+                        LOGINFO("OpenTelemetry StartSpan returned: SystemServices DeepSleep Enter");
                     }
                     else if (currentPowerState == "DEEP_SLEEP")
                     {
+                        LOGINFO("OpenTelemetry StartSpan called: SystemServices DeepSleep Wakeup");
                         auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Wakeup");
+                        LOGINFO("OpenTelemetry StartSpan returned: SystemServices DeepSleep Wakeup");
                     }
 
                     while (index != _systemServicesNotification.end()) 
@@ -3014,6 +3023,9 @@ namespace WPEFramework
 
         void SystemServicesImplementation::OnSystemPowerStateChanged(string currentPowerState, string powerState)
         {
+            LOGINFO("Capturing W3C trace context from JobContext (currentPowerState=%s, powerState=%s)", currentPowerState.c_str(), powerState.c_str());
+            m_tracecontext = Core::JobContext::Instance().TraceContextW3C();
+            LOGINFO("W3C trace context captured");
             if ("LIGHT_SLEEP" == powerState || "STANDBY" == powerState) {
                 if ("ON" == currentPowerState && m_logUploadBeforeDeepSleepEnabled) {
                     SystemResult result;

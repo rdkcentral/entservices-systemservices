@@ -304,6 +304,7 @@ namespace WPEFramework
             mutable Core::CriticalSection _adminLock;
             PluginHost::IShell* _service;
             std::list<Exchange::ISystemServices::INotification*> _systemServicesNotification;
+            Core::JobContext::W3CTraceContext m_tracecontext;
 
 #ifdef ENABLE_DEVICE_MANUFACTURER_INFO
             std::string m_MfgSerialNumber;
