@@ -229,6 +229,10 @@ SystemServices: validatePowerState()
     ↓
 COM-RPC → PowerManager Plugin
     ↓
+PowerManager → SystemServices (Pre-change Notification)
+    ↓
+SystemServices → PowerManager (Delay Request, then Pre-change Completion)
+    ↓
 IARM Bus → System Manager
     ↓
 Device Settings HAL → Hardware
@@ -295,7 +299,8 @@ Event Callback Registration
     ├─ INetworkStandbyModeChangedNotification
     ├─ IThermalModeChangedNotification
     ├─ IRebootNotification
-    └─ IModeChangedNotification
+    ├─ IModeChangedNotification
+    └─ IModePreChangeNotification
 ```
 
 ### Integration Points
@@ -336,7 +341,7 @@ SystemServices also uses WPEFramework's **COM-RPC** mechanism to communicate wit
 - **Target Plugin**: `org.rdk.PowerManager`
 - **Retry Strategy**: 25 attempts with 200ms intervals for robustness
 - **Interface**: `Exchange::IPowerManager` for bidirectional communication
-- **Notifications**: Receives power state changes, thermal events, and reboot notifications
+- **Notifications**: Receives power state pre-change and change notifications, thermal events, and reboot notifications
 - **Thread Safety**: Mutex-protected access to shared PowerManager instance
 
 **Bidirectional Communication Flow:**
@@ -351,7 +356,9 @@ SystemServices                    PowerManager
       │  (IThermalModeChanged)          │
       │  (IRebootNotification)          │
       │  (IModeChangedNotification)     │
+      │  (IModePreChangeNotification)  │
       │                                 │
+      │<──── Power Mode Pre-change ─────┤
       │<──── Power State Events ────────┤
       │<──── Thermal Events ────────────┤
       │<──── Reboot Events ─────────────┤
@@ -366,6 +373,8 @@ SystemServices                    PowerManager
 **Implementation Details:**
 - Connection established during plugin initialization (`InitializePowerManager()`)
 - Implements notification interfaces for event callbacks from PowerManager
+- Registers as a power mode pre-change client. For each pre-change notification, SystemServices requests a transition delay and reports completion after processing the notification on a worker thread.
+- Before transitioning from `STANDBY` or `LIGHT_SLEEP` to `DEEP_SLEEP`, SystemServices blocks new firmware availability checks and waits for any running check to finish. On connected IARM builds, it also unregisters its system state and device update event handlers, plus the timer status handler if enabled. Other pre-change transitions clear the firmware check guard and restore the handlers when IARM is connected.
 - Provides getter method `getPwrMgrPluginInstance()` for internal access
 - Graceful handling of connection failures with retry mechanism
 - Coordinates system-wide power management through IARM Bus and COM-RPC
@@ -470,7 +479,7 @@ The 66+ API methods are organized into seven major capability groups:
 
 #### API Methods
 - `updateFirmware()`: Initiate firmware update process
-- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async)
+- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async). When checks are blocked for deep sleep, no check is started and both `asyncResponse` and `success` are false.
 - `getFirmwareUpdateState()`: Get current firmware update state
 - `getDownloadedFirmwareInfo()`: Get info about downloaded firmware
 - `getFirmwareDownloadPercent()`: Get download progress percentage
@@ -1082,7 +1091,8 @@ The following code files and methods/classes are covered by this specification:
 - plugin/SystemServicesImplementation.cpp:
     - SystemServicesImplementation::Configure
     - SystemServicesImplementation::InitializeIARM
-    - SystemServicesImplementation::DeinitializeIARM
+    - SystemServicesImplementation::RegisterIARMEventHandlers
+    - SystemServicesImplementation::UnregisterIARMEventHandlers
     - SystemServicesImplementation::InitializePowerManager
     - SystemServicesImplementation::registerEventHandlers
     - SystemServicesImplementation::Dispatch
@@ -1104,6 +1114,8 @@ The following code files and methods/classes are covered by this specification:
     - SystemServicesImplementation::SetDeepSleepTimer
     - SystemServicesImplementation::GetPowerStateBeforeReboot
     - SystemServicesImplementation::OnPowerModeChanged
+    - SystemServicesImplementation::OnPowerModePreChange
+    - SystemServicesImplementation::OnPowerModePreChangeAsync
     - SystemServicesImplementation::OnNetworkStandbyModeChanged
     - SystemServicesImplementation::OnThermalModeChanged
     - SystemServicesImplementation::OnTemperatureThresholdChanged
