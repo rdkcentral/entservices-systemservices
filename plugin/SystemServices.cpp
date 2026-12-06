@@ -99,7 +99,7 @@ namespace WPEFramework
             _systemServices->Register(&_systemServicesNotification);
             // Invoking Plugin API register to wpeframework
             Exchange::JSystemServices::Register(*this, _systemServices);
-            GetHandler(2)->Register<JsonObject, JsonObject>("getDeviceInfo", &SystemServices::getDeviceInfo_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getDeviceInfo", &SystemServices::GetDeviceInfo_v2, this);
             GetHandler(2)->Register<JsonObject, JsonObject>("setMode", &SystemServices::SetMode_v2, this);
             GetHandler(2)->Register<JsonObject, JsonObject>("getSystemVersions", &SystemServices::getSystemVersions_v2, this);
             GetHandler(2)->Register<JsonObject, JsonObject>("requestSystemUptime", &SystemServices::requestSystemUptime_v2, this);
@@ -109,7 +109,6 @@ namespace WPEFramework
             GetHandler(2)->Register<JsonObject, JsonObject>("getFirmwareUpdateInfo", &SystemServices::getFirmwareUpdateInfo_v2, this);
             GetHandler(2)->Register<JsonObject, JsonObject>("setPowerState", &SystemServices::setPowerState_v2, this);
             GetHandler(2)->Register<JsonObject, JsonObject>("uploadLogsAsync", &SystemServices::uploadLogsAsync_v2, this);
-
         }
         else
         {
@@ -193,16 +192,9 @@ namespace WPEFramework
         }
     }
 
-    uint32_t SystemServices::getDeviceInfo_v2(const JsonObject& parameters, JsonObject& response)
+    uint32_t SystemServices::GetDeviceInfo_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getDeviceInfo_v2 - start");
         JsonArray paramsArr = parameters["params"].Array();
-        // auto index(paramsArr.Elements());
-
-        // while (index.Next() == true) {
-        //     auto Ele = index.Current().String();
-        //     LOGINFO("Ele = %s", Ele.c_str());
-        // }
 
         std::vector<string> list;
         list.reserve(paramsArr.Length());
@@ -265,14 +257,11 @@ namespace WPEFramework
         addField("message", deviceInfo.message);
         response["success"] = deviceInfo.success;
 
-        LOGINFO("getDeviceInfo_v2 - end");
         returnResponse(deviceInfo.success);
     }
 
     uint32_t SystemServices::SetMode_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("SetMode_v2 - start");
-
         WPEFramework::Exchange::ISystemServices::ModeInfo modeInfo{};
         if (parameters.HasLabel("modeInfo")) {
             JsonObject modeInfoJson = parameters["modeInfo"].Object();
@@ -298,14 +287,11 @@ namespace WPEFramework
         LOGINFO("SetMode_v2 - mode: %s, duration: %d, success: %s, SysSrv_Status: %u",
                 modeInfo.mode.c_str(), modeInfo.duration,
                 success ? "true" : "false", SysSrv_Status);
-        LOGINFO("SetMode_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::getSystemVersions_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getSystemVersions_v2 - start");
-
         WPEFramework::Exchange::ISystemServices::SystemVersionsInfo systemVersionsInfo{};
         systemVersionsInfo.success = false;
         _systemServices->GetSystemVersions(systemVersionsInfo);
@@ -324,14 +310,11 @@ namespace WPEFramework
         LOGINFO("getSystemVersions_v2 - stbVersion: %s, receiverVersion: %s, stbTimestamp: %s, success: %s",
                 systemVersionsInfo.stbVersion.c_str(), systemVersionsInfo.receiverVersion.c_str(),
                 systemVersionsInfo.stbTimestamp.c_str(), systemVersionsInfo.success ? "true" : "false");
-        LOGINFO("getSystemVersions_v2 - end");
         returnResponse(systemVersionsInfo.success);
     }
 
     uint32_t SystemServices::requestSystemUptime_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("requestSystemUptime_v2 - start");
-
         string systemUptime;
         bool success = false;
         _systemServices->RequestSystemUptime(systemUptime, success);
@@ -343,14 +326,11 @@ namespace WPEFramework
 
         LOGINFO("requestSystemUptime_v2 - systemUptime: %s, success: %s",
                 systemUptime.c_str(), success ? "true" : "false");
-        LOGINFO("requestSystemUptime_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::getFirmwareUpdateState_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getFirmwareUpdateState_v2 - start");
-
         int firmwareUpdateState = 0;
         bool success = false;
         _systemServices->GetFirmwareUpdateState(firmwareUpdateState, success);
@@ -360,14 +340,11 @@ namespace WPEFramework
 
         LOGINFO("getFirmwareUpdateState_v2 - firmwareUpdateState: %d, success: %s",
                 firmwareUpdateState, success ? "true" : "false");
-        LOGINFO("getFirmwareUpdateState_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::getDownloadedFirmwareInfo_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getDownloadedFirmwareInfo_v2 - start");
-
         WPEFramework::Exchange::ISystemServices::DownloadedFirmwareInfo downloadedFirmwareInfo{};
         downloadedFirmwareInfo.success = false;
         _systemServices->GetDownloadedFirmwareInfo(downloadedFirmwareInfo);
@@ -390,14 +367,11 @@ namespace WPEFramework
                 downloadedFirmwareInfo.currentFWVersion.c_str(), downloadedFirmwareInfo.downloadedFWVersion.c_str(),
                 downloadedFirmwareInfo.downloadedFWLocation.c_str(), downloadedFirmwareInfo.isRebootDeferred ? "true" : "false",
                 downloadedFirmwareInfo.success ? "true" : "false");
-        LOGINFO("getDownloadedFirmwareInfo_v2 - end");
         returnResponse(downloadedFirmwareInfo.success);
     }
 
     uint32_t SystemServices::getSerialNumber_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getSerialNumber_v2 - start");
-
         string serialNumber;
         bool success = false;
         _systemServices->GetSerialNumber(serialNumber, success);
@@ -409,14 +383,11 @@ namespace WPEFramework
 
         LOGINFO("getSerialNumber_v2 - serialNumber: %s, success: %s",
                 serialNumber.c_str(), success ? "true" : "false");
-        LOGINFO("getSerialNumber_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::getFirmwareUpdateInfo_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("getFirmwareUpdateInfo_v2 - start");
-
         string GUID = parameters.HasLabel("GUID") ? parameters["GUID"].String() : "";
         bool asyncResponse = false;
         bool success = false;
@@ -427,14 +398,11 @@ namespace WPEFramework
 
         LOGINFO("getFirmwareUpdateInfo_v2 - GUID: %s, asyncResponse: %s, success: %s",
                 GUID.c_str(), asyncResponse ? "true" : "false", success ? "true" : "false");
-        LOGINFO("getFirmwareUpdateInfo_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::setPowerState_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("setPowerState_v2 - start");
-
         string powerState = parameters.HasLabel("powerState") ? parameters["powerState"].String() : "";
         string standbyReason = parameters.HasLabel("standbyReason") ? parameters["standbyReason"].String() : "";
 
@@ -453,14 +421,11 @@ namespace WPEFramework
         LOGINFO("setPowerState_v2 - powerState: %s, standbyReason: %s, success: %s, SysSrv_Status: %u",
                 powerState.c_str(), standbyReason.c_str(),
                 success ? "true" : "false", SysSrv_Status);
-        LOGINFO("setPowerState_v2 - end");
         returnResponse(success);
     }
 
     uint32_t SystemServices::uploadLogsAsync_v2(const JsonObject& parameters, JsonObject& response)
     {
-        LOGINFO("uploadLogsAsync_v2 - start");
-
         WPEFramework::Exchange::ISystemServices::SystemResult result{};
         result.success = false;
         _systemServices->UploadLogsAsync(result);
@@ -468,7 +433,6 @@ namespace WPEFramework
         response["success"] = result.success;
 
         LOGINFO("uploadLogsAsync_v2 - success: %s", result.success ? "true" : "false");
-        LOGINFO("uploadLogsAsync_v2 - end");
         returnResponse(result.success);
     }
 } // namespace Plugin

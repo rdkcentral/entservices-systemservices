@@ -191,7 +191,7 @@ namespace WPEFramework
                     const string Initialize(PluginHost::IShell* service) override;
                     void Deinitialize(PluginHost::IShell* service) override;
                     string Information() const override;
-                    uint32_t getDeviceInfo_v2(const JsonObject& parameters, JsonObject& response);
+                    uint32_t GetDeviceInfo_v2(const JsonObject& parameters, JsonObject& response);
                     uint32_t SetMode_v2(const JsonObject& parameters, JsonObject& response);
                     uint32_t getSystemVersions_v2(const JsonObject& parameters, JsonObject& response);
                     uint32_t requestSystemUptime_v2(const JsonObject& parameters, JsonObject& response);
