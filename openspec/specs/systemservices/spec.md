@@ -336,7 +336,7 @@ SystemServices also uses WPEFramework's **COM-RPC** mechanism to communicate wit
 - **Target Plugin**: `org.rdk.PowerManager`
 - **Retry Strategy**: 25 attempts with 200ms intervals for robustness
 - **Interface**: `Exchange::IPowerManager` for bidirectional communication
-- **Notifications**: Receives power state changes, thermal events, and reboot notifications
+- **Notifications**: Receives power state pre-change and change notifications, thermal events, and reboot notifications
 - **Thread Safety**: Mutex-protected access to shared PowerManager instance
 
 **Bidirectional Communication Flow:**
@@ -351,6 +351,7 @@ SystemServices                    PowerManager
       │  (IThermalModeChanged)          │
       │  (IRebootNotification)          │
       │  (IModeChangedNotification)     │
+      │  (IModePreChangeNotification)  │
       │                                 │
       │<──── Power State Events ────────┤
       │<──── Thermal Events ────────────┤
@@ -369,6 +370,8 @@ SystemServices                    PowerManager
 - Provides getter method `getPwrMgrPluginInstance()` for internal access
 - Graceful handling of connection failures with retry mechanism
 - Coordinates system-wide power management through IARM Bus and COM-RPC
+- Registers as a PowerManager pre-change client, requests a transition delay, and signals completion after processing the notification on a worker thread.
+- For transitions from standby or light sleep to deep sleep, waits for any in-flight firmware availability check and unregisters IARM event handlers when IARM Bus support is enabled. Other pre-change notifications re-enable firmware availability checks and restore the IARM event handlers when IARM Bus support is enabled and connected.
 
 ## External Interfaces
 
@@ -470,7 +473,7 @@ The 66+ API methods are organized into seven major capability groups:
 
 #### API Methods
 - `updateFirmware()`: Initiate firmware update process
-- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async)
+- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async). From deep sleep preparation (when transitioning from standby or light sleep) until the next pre-change notification for a different transition, the call skips the check and returns `asyncResponse: false` and `success: false` without scheduling a completion event.
 - `getFirmwareUpdateState()`: Get current firmware update state
 - `getDownloadedFirmwareInfo()`: Get info about downloaded firmware
 - `getFirmwareDownloadPercent()`: Get download progress percentage
@@ -1082,7 +1085,8 @@ The following code files and methods/classes are covered by this specification:
 - plugin/SystemServicesImplementation.cpp:
     - SystemServicesImplementation::Configure
     - SystemServicesImplementation::InitializeIARM
-    - SystemServicesImplementation::DeinitializeIARM
+    - SystemServicesImplementation::RegisterIARMEventHandlers
+    - SystemServicesImplementation::UnregisterIARMEventHandlers
     - SystemServicesImplementation::InitializePowerManager
     - SystemServicesImplementation::registerEventHandlers
     - SystemServicesImplementation::Dispatch
@@ -1104,6 +1108,8 @@ The following code files and methods/classes are covered by this specification:
     - SystemServicesImplementation::SetDeepSleepTimer
     - SystemServicesImplementation::GetPowerStateBeforeReboot
     - SystemServicesImplementation::OnPowerModeChanged
+    - SystemServicesImplementation::OnPowerModePreChange
+    - SystemServicesImplementation::OnPowerModePreChangeAsync
     - SystemServicesImplementation::OnNetworkStandbyModeChanged
     - SystemServicesImplementation::OnThermalModeChanged
     - SystemServicesImplementation::OnTemperatureThresholdChanged
