@@ -229,10 +229,6 @@ SystemServices: validatePowerState()
     ↓
 COM-RPC → PowerManager Plugin
     ↓
-PowerManager → SystemServices (Pre-change Notification)
-    ↓
-SystemServices → PowerManager (Delay Request, then Pre-change Completion)
-    ↓
 IARM Bus → System Manager
     ↓
 Device Settings HAL → Hardware
@@ -299,8 +295,7 @@ Event Callback Registration
     ├─ INetworkStandbyModeChangedNotification
     ├─ IThermalModeChangedNotification
     ├─ IRebootNotification
-    ├─ IModeChangedNotification
-    └─ IModePreChangeNotification
+    └─ IModeChangedNotification
 ```
 
 ### Integration Points
@@ -358,7 +353,6 @@ SystemServices                    PowerManager
       │  (IModeChangedNotification)     │
       │  (IModePreChangeNotification)  │
       │                                 │
-      │<──── Power Mode Pre-change ─────┤
       │<──── Power State Events ────────┤
       │<──── Thermal Events ────────────┤
       │<──── Reboot Events ─────────────┤
@@ -373,11 +367,11 @@ SystemServices                    PowerManager
 **Implementation Details:**
 - Connection established during plugin initialization (`InitializePowerManager()`)
 - Implements notification interfaces for event callbacks from PowerManager
-- Registers as a power mode pre-change client. For each pre-change notification, SystemServices requests a transition delay and reports completion after processing the notification on a worker thread.
-- Before transitioning from `STANDBY` or `LIGHT_SLEEP` to `DEEP_SLEEP`, SystemServices blocks new firmware availability checks and waits for any running check to finish. On connected IARM builds, it also unregisters its system state and device update event handlers, plus the timer status handler if enabled. Other pre-change transitions clear the firmware check guard and restore the handlers when IARM is connected.
 - Provides getter method `getPwrMgrPluginInstance()` for internal access
 - Graceful handling of connection failures with retry mechanism
 - Coordinates system-wide power management through IARM Bus and COM-RPC
+- Registers as a PowerManager pre-change client, requests a transition delay, and signals completion after processing the notification on a worker thread.
+- For transitions from standby or light sleep to deep sleep, waits for any in-flight firmware availability check and unregisters IARM event handlers when IARM Bus support is enabled. Other pre-change notifications re-enable firmware availability checks and restore the IARM event handlers when IARM Bus support is enabled and connected.
 
 ## External Interfaces
 
@@ -479,7 +473,7 @@ The 66+ API methods are organized into seven major capability groups:
 
 #### API Methods
 - `updateFirmware()`: Initiate firmware update process
-- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async). When checks are blocked for deep sleep, no check is started and both `asyncResponse` and `success` are false.
+- `getFirmwareUpdateInfo(GUID)`: Get firmware update availability (async). From deep sleep preparation (when transitioning from standby or light sleep) until the next pre-change notification for a different transition, the call skips the check and returns `asyncResponse: false` and `success: false` without scheduling a completion event.
 - `getFirmwareUpdateState()`: Get current firmware update state
 - `getDownloadedFirmwareInfo()`: Get info about downloaded firmware
 - `getFirmwareDownloadPercent()`: Get download progress percentage
