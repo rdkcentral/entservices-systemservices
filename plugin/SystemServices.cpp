@@ -18,10 +18,15 @@
 */
 
 #include "SystemServices.h"
+#include "UtilsJsonRpc.h"
+#include <interfaces/ISystemServices.h>
 
 #define API_VERSION_NUMBER_MAJOR 1
 #define API_VERSION_NUMBER_MINOR 0
 #define API_VERSION_NUMBER_PATCH 0
+
+// TODO: remove this
+#define registerMethod(...) for (uint8_t i = 1; GetHandler(i); i++) GetHandler(i)->Register<JsonObject, JsonObject>(__VA_ARGS__)
 
 namespace WPEFramework
 {
@@ -72,6 +77,7 @@ namespace WPEFramework
         _service = service;
         _service->AddRef();
         _service->Register(&_systemServicesNotification);
+        CreateHandler({ 2 });
         _systemServices = _service->Root<Exchange::ISystemServices>(_connectionId, 5000, _T("SystemServicesImplementation"));
 
         if(nullptr != _systemServices)
@@ -93,6 +99,16 @@ namespace WPEFramework
             _systemServices->Register(&_systemServicesNotification);
             // Invoking Plugin API register to wpeframework
             Exchange::JSystemServices::Register(*this, _systemServices);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getDeviceInfo", &SystemServices::GetDeviceInfo_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("setMode", &SystemServices::SetMode_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getSystemVersions", &SystemServices::getSystemVersions_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("requestSystemUptime", &SystemServices::requestSystemUptime_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getFirmwareUpdateState", &SystemServices::getFirmwareUpdateState_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getDownloadedFirmwareInfo", &SystemServices::getDownloadedFirmwareInfo_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getSerialNumber", &SystemServices::getSerialNumber_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("getFirmwareUpdateInfo", &SystemServices::getFirmwareUpdateInfo_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("setPowerState", &SystemServices::setPowerState_v2, this);
+            GetHandler(2)->Register<JsonObject, JsonObject>("uploadLogsAsync", &SystemServices::uploadLogsAsync_v2, this);
         }
         else
         {
@@ -174,6 +190,250 @@ namespace WPEFramework
             ASSERT(nullptr != _service);
             Core::IWorkerPool::Instance().Submit(PluginHost::IShell::Job::Create(_service, PluginHost::IShell::DEACTIVATED, PluginHost::IShell::FAILURE));
         }
+    }
+
+    uint32_t SystemServices::GetDeviceInfo_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        JsonArray paramsArr = parameters["params"].Array();
+
+        std::vector<string> list;
+        list.reserve(paramsArr.Length());
+        auto iterator = paramsArr.Elements();
+        while (iterator.Next() == true) {
+            list.push_back(iterator.Current().Value());
+        }
+
+        // using paramIterImpl = RPC::IteratorType<RPC::IStringIterator, std::vector<string>>;
+        // languages = Core::ServiceType<LangIterImpl>::Create<RPC::IStringIterator>(std::move(list));
+        using paramIterImpl = RPC::IteratorType<RPC::IStringIterator>;
+        RPC::IStringIterator* Iparams =
+            Core::ServiceType<paramIterImpl>::Create<RPC::IStringIterator>(list);
+
+        WPEFramework::Exchange::ISystemServices::DeviceInfo deviceInfo{};
+        deviceInfo.success = false;
+        _systemServices->GetDeviceInfo(Iparams, deviceInfo);
+        Iparams->Release();
+
+        //Print all elements in deviceInfo
+        LOGINFO("deviceInfo.make = %s", deviceInfo.make.c_str());
+        LOGINFO("deviceInfo.bluetoothMac = %s", deviceInfo.bluetoothMac.c_str());
+        LOGINFO("deviceInfo.boxIP = %s", deviceInfo.boxIP.c_str());
+        LOGINFO("deviceInfo.buildType = %s", deviceInfo.buildType.c_str());
+        LOGINFO("deviceInfo.deviceType = %s", deviceInfo.deviceType.c_str());
+        LOGINFO("deviceInfo.estbMac = %s", deviceInfo.estbMac.c_str());
+        LOGINFO("deviceInfo.ethMac = %s", deviceInfo.ethMac.c_str());
+        LOGINFO("deviceInfo.friendlyId = %s", deviceInfo.friendlyId.c_str());
+        LOGINFO("deviceInfo.imageVersion = %s", deviceInfo.imageVersion.c_str());
+        LOGINFO("deviceInfo.version = %s", deviceInfo.version.c_str());
+        LOGINFO("deviceInfo.softwareVersion = %s", deviceInfo.softwareVersion.c_str());
+        LOGINFO("deviceInfo.modelNumber = %s", deviceInfo.modelNumber.c_str());
+        LOGINFO("deviceInfo.wifiMac = %s", deviceInfo.wifiMac.c_str());
+        LOGINFO("deviceInfo.modelName = %s", deviceInfo.modelName.c_str());
+        LOGINFO("deviceInfo.hardwareID = %s", deviceInfo.hardwareID.c_str());
+        LOGINFO("deviceInfo.message = %s", deviceInfo.message.c_str());
+        LOGINFO("deviceInfo.success = %s", deviceInfo.success ? "true" : "false");
+
+        const auto addField = [&response](const char* key, const string& value) {
+            if (!value.empty()) {
+                response[key] = value;
+            }
+        };
+
+        addField("make", deviceInfo.make);
+        addField("bluetooth_mac", deviceInfo.bluetoothMac);
+        addField("boxIP", deviceInfo.boxIP);
+        addField("build_type", deviceInfo.buildType);
+        addField("device_type", deviceInfo.deviceType);
+        addField("estb_mac", deviceInfo.estbMac);
+        addField("eth_mac", deviceInfo.ethMac);
+        addField("friendly_id", deviceInfo.friendlyId);
+        addField("imageVersion", deviceInfo.imageVersion);
+        addField("version", deviceInfo.version);
+        addField("software_version", deviceInfo.softwareVersion);
+        addField("model_number", deviceInfo.modelNumber);
+        addField("wifi_mac", deviceInfo.wifiMac);
+        addField("modelName", deviceInfo.modelName);
+        addField("hardwareID", deviceInfo.hardwareID);
+        addField("message", deviceInfo.message);
+        response["success"] = deviceInfo.success;
+
+        returnResponse(deviceInfo.success);
+    }
+
+    uint32_t SystemServices::SetMode_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        WPEFramework::Exchange::ISystemServices::ModeInfo modeInfo{};
+        if (parameters.HasLabel("modeInfo")) {
+            JsonObject modeInfoJson = parameters["modeInfo"].Object();
+            modeInfo.mode = modeInfoJson.HasLabel("mode") ? modeInfoJson["mode"].String() : "";
+            modeInfo.duration = modeInfoJson.HasLabel("duration") ? modeInfoJson["duration"].Number() : 0;
+        } else {
+            modeInfo.mode = parameters.HasLabel("mode") ? parameters["mode"].String() : "";
+            modeInfo.duration = parameters.HasLabel("duration") ? parameters["duration"].Number() : 0;
+        }
+
+        uint32_t SysSrv_Status = 0;
+        string errorMessage;
+        bool success = false;
+
+        _systemServices->SetMode(modeInfo, SysSrv_Status, errorMessage, success);
+
+        if (!errorMessage.empty()) {
+            response["message"] = errorMessage;
+        }
+        response["success"] = success;
+        response["SysSrv_Status"] = static_cast<int>(SysSrv_Status);
+
+        LOGINFO("SetMode_v2 - mode: %s, duration: %d, success: %s, SysSrv_Status: %u",
+                modeInfo.mode.c_str(), modeInfo.duration,
+                success ? "true" : "false", SysSrv_Status);
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::getSystemVersions_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        WPEFramework::Exchange::ISystemServices::SystemVersionsInfo systemVersionsInfo{};
+        systemVersionsInfo.success = false;
+        _systemServices->GetSystemVersions(systemVersionsInfo);
+
+        const auto addField = [&response](const char* key, const string& value) {
+            if (!value.empty()) {
+                response[key] = value;
+            }
+        };
+
+        addField("stbVersion", systemVersionsInfo.stbVersion);
+        addField("receiverVersion", systemVersionsInfo.receiverVersion);
+        addField("stbTimestamp", systemVersionsInfo.stbTimestamp);
+        response["success"] = systemVersionsInfo.success;
+
+        LOGINFO("getSystemVersions_v2 - stbVersion: %s, receiverVersion: %s, stbTimestamp: %s, success: %s",
+                systemVersionsInfo.stbVersion.c_str(), systemVersionsInfo.receiverVersion.c_str(),
+                systemVersionsInfo.stbTimestamp.c_str(), systemVersionsInfo.success ? "true" : "false");
+        returnResponse(systemVersionsInfo.success);
+    }
+
+    uint32_t SystemServices::requestSystemUptime_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        string systemUptime;
+        bool success = false;
+        _systemServices->RequestSystemUptime(systemUptime, success);
+
+        if (!systemUptime.empty()) {
+            response["systemUptime"] = systemUptime;
+        }
+        response["success"] = success;
+
+        LOGINFO("requestSystemUptime_v2 - systemUptime: %s, success: %s",
+                systemUptime.c_str(), success ? "true" : "false");
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::getFirmwareUpdateState_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        int firmwareUpdateState = 0;
+        bool success = false;
+        _systemServices->GetFirmwareUpdateState(firmwareUpdateState, success);
+
+        response["firmwareUpdateState"] = firmwareUpdateState;
+        response["success"] = success;
+
+        LOGINFO("getFirmwareUpdateState_v2 - firmwareUpdateState: %d, success: %s",
+                firmwareUpdateState, success ? "true" : "false");
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::getDownloadedFirmwareInfo_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        WPEFramework::Exchange::ISystemServices::DownloadedFirmwareInfo downloadedFirmwareInfo{};
+        downloadedFirmwareInfo.success = false;
+        _systemServices->GetDownloadedFirmwareInfo(downloadedFirmwareInfo);
+
+        const auto addField = [&response](const char* key, const string& value) {
+            if (!value.empty()) {
+                response[key] = value;
+            }
+        };
+
+        response["currentFWVersion"] = downloadedFirmwareInfo.currentFWVersion;
+        response["downloadedFWVersion"] = downloadedFirmwareInfo.downloadedFWVersion;
+        response["downloadedFWLocation"] = downloadedFirmwareInfo.downloadedFWLocation;
+        response["isRebootDeferred"] = downloadedFirmwareInfo.isRebootDeferred;
+        response["success"] = downloadedFirmwareInfo.success;
+        response["SysSrv_Status"] = static_cast<int>(downloadedFirmwareInfo.sysSrvStatus);
+        addField("errorMessage", downloadedFirmwareInfo.errorMessage);
+
+        LOGINFO("getDownloadedFirmwareInfo_v2 - currentFWVersion: %s, downloadedFWVersion: %s, downloadedFWLocation: %s, isRebootDeferred: %s, success: %s",
+                downloadedFirmwareInfo.currentFWVersion.c_str(), downloadedFirmwareInfo.downloadedFWVersion.c_str(),
+                downloadedFirmwareInfo.downloadedFWLocation.c_str(), downloadedFirmwareInfo.isRebootDeferred ? "true" : "false",
+                downloadedFirmwareInfo.success ? "true" : "false");
+        returnResponse(downloadedFirmwareInfo.success);
+    }
+
+    uint32_t SystemServices::getSerialNumber_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        string serialNumber;
+        bool success = false;
+        _systemServices->GetSerialNumber(serialNumber, success);
+
+        if (!serialNumber.empty()) {
+            response["serialNumber"] = serialNumber;
+        }
+        response["success"] = success;
+
+        LOGINFO("getSerialNumber_v2 - serialNumber: %s, success: %s",
+                serialNumber.c_str(), success ? "true" : "false");
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::getFirmwareUpdateInfo_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        string GUID = parameters.HasLabel("GUID") ? parameters["GUID"].String() : "";
+        bool asyncResponse = false;
+        bool success = false;
+        _systemServices->GetFirmwareUpdateInfo(GUID, asyncResponse, success);
+
+        response["asyncResponse"] = asyncResponse;
+        response["success"] = success;
+
+        LOGINFO("getFirmwareUpdateInfo_v2 - GUID: %s, asyncResponse: %s, success: %s",
+                GUID.c_str(), asyncResponse ? "true" : "false", success ? "true" : "false");
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::setPowerState_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        string powerState = parameters.HasLabel("powerState") ? parameters["powerState"].String() : "";
+        string standbyReason = parameters.HasLabel("standbyReason") ? parameters["standbyReason"].String() : "";
+
+        uint32_t SysSrv_Status = 0;
+        string errorMessage;
+        bool success = false;
+
+        _systemServices->SetPowerState(powerState, standbyReason, SysSrv_Status, errorMessage, success);
+
+        if (!errorMessage.empty()) {
+            response["message"] = errorMessage;
+        }
+        response["success"] = success;
+        response["SysSrv_Status"] = static_cast<int>(SysSrv_Status);
+
+        LOGINFO("setPowerState_v2 - powerState: %s, standbyReason: %s, success: %s, SysSrv_Status: %u",
+                powerState.c_str(), standbyReason.c_str(),
+                success ? "true" : "false", SysSrv_Status);
+        returnResponse(success);
+    }
+
+    uint32_t SystemServices::uploadLogsAsync_v2(const JsonObject& parameters, JsonObject& response)
+    {
+        WPEFramework::Exchange::ISystemServices::SystemResult result{};
+        result.success = false;
+        _systemServices->UploadLogsAsync(result);
+
+        response["success"] = result.success;
+
+        LOGINFO("uploadLogsAsync_v2 - success: %s", result.success ? "true" : "false");
+        returnResponse(result.success);
     }
 } // namespace Plugin
 } // namespace WPEFramework
