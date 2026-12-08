@@ -26,6 +26,7 @@ find_package(${NAMESPACE}Plugins REQUIRED)
 find_package(${NAMESPACE}Definitions REQUIRED)
 find_package(CompileSettingsDebug CONFIG REQUIRED)
 find_package(${NAMESPACE}Helpers CONFIG REQUIRED)
+find_package(${NAMESPACE}OpenTelemetry REQUIRED)
 find_library(PROCPS_LIBRARIES NAMES procps)
 
 find_package(Telemetry)
@@ -138,7 +139,8 @@ target_link_libraries(${MODULE_NAME} PRIVATE ${NAMESPACE}::${NAMESPACE}Helpers)
 # Definitions supplies the DeviceSettings COM-RPC interface proxies.
 target_link_libraries(${PLUGIN_IMPLEMENTATION} PRIVATE
     ${NAMESPACE}Definitions::${NAMESPACE}Definitions
-    ${NAMESPACE}::${NAMESPACE}Helpers)
+    ${NAMESPACE}::${NAMESPACE}Helpers
+    ${NAMESPACE}OpenTelemetry::${NAMESPACE}OpenTelemetry)
 
 #Add mock headers and SYSTIMEMGR support for L1 and L2 tests only
 if (RDK_SERVICES_L1_TEST OR RDK_SERVICE_L2_TEST)

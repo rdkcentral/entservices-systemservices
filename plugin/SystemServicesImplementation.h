@@ -392,6 +392,7 @@ namespace WPEFramework
             bool m_deepSleepInProgress;
             PluginHost::IShell* m_shellService { nullptr };
             regex_t m_regexUnallowedChars;
+            Core::JobContext::W3CTraceContext m_tracecontext;
             int m_FwUpdateState_LatestEvent;
             std::string m_powerStateBeforeReboot;
             bool m_powerStateBeforeRebootValid;
