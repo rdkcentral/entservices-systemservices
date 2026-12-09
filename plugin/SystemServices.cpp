@@ -55,7 +55,7 @@ namespace WPEFramework
 
     SystemServices::SystemServices() : _service(nullptr), _connectionId(0), _systemServices(nullptr), _systemServicesNotification(this)
     {
-        SYSLOG(Logging::Startup, (_T("Systemservices Constructor")));
+        SYSLOG(Logging::Startup, (_T("predebug Systemservices Constructor")));
     }
 
     SystemServices::~SystemServices()
