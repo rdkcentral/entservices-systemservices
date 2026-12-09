@@ -794,12 +794,10 @@ namespace WPEFramework
 
                     if (params["userWakeup"].Boolean())
                     {
-                        LOGINFO("Restoring W3C trace context into JobContext");
                         Core::JobContext::Instance().TraceContextW3C() = m_tracecontext;
-                        LOGINFO("W3C trace context restored");
-                        LOGINFO("OpenTelemetry StartSpan called: SystemServices DeepSleep Wakeup");
+						LOGINFO("Restoring W3C trace context into JobContext parent:%s state:%s",m_tracecontext.TraceParent().c_str(),m_tracecontext.TraceState().c_str());
+                        LOGINFO("OpenTelemetry StartSpan SystemServices DeepSleep Wakeup");
                         auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Wakeup");
-                        LOGINFO("OpenTelemetry StartSpan returned: SystemServices DeepSleep Wakeup");
                     }
 
                     while (index != _systemServicesNotification.end()) 
@@ -3137,7 +3135,6 @@ namespace WPEFramework
                 {
                     LOGINFO("User interaction wake from DEEP_SLEEP (reason=%d), capturing W3C trace context", static_cast<int>(wakeReason));
                     m_tracecontext = Core::JobContext::Instance().TraceContextW3C();
-                    LOGINFO("W3C trace context captured");
                     params["userWakeup"] = true;
                 }
             }
