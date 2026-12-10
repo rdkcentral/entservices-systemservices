@@ -181,7 +181,7 @@ cmake --build build/ThunderTools --target install
 # Build opentelemetry-cpp (required by the Thunder OpenTelemetry extension)
 echo "======================================================================================"
 echo "building opentelemetry-cpp"
-git clone --branch v1.18.0 --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git
+git clone --branch v1.23.0 --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git
 
 cmake -G Ninja -S opentelemetry-cpp -B build/opentelemetry-cpp \
     -DCMAKE_BUILD_TYPE=Release \
@@ -211,7 +211,8 @@ echo 'find_package(CURL REQUIRED)' > "$GITHUB_WORKSPACE/thunder_find_curl.cmake"
 cmake -G Ninja -S Thunder -B build/Thunder \
     -DMESSAGING=ON \
     -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/thunder_find_curl.cmake" \
-	-DWPEFRAMEWORK_OPENTELEMETRY=ON \
+    -DWPEFRAMEWORK_OPENTELEMETRY=ON \
+    -DW3C_TRACE_CONTEXT_ENABLED=ON \
 	-DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
