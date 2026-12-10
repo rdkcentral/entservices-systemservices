@@ -205,8 +205,12 @@ echo "buliding thunder"
 cd Thunder
 cd -
 
+# Thunder's OpenTelemetry extension links CURL::libcurl without finding it
+echo 'find_package(CURL REQUIRED)' > "$GITHUB_WORKSPACE/thunder_find_curl.cmake"
+
 cmake -G Ninja -S Thunder -B build/Thunder \
     -DMESSAGING=ON \
+    -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/thunder_find_curl.cmake" \
 	-DWPEFRAMEWORK_OPENTELEMETRY=ON \
 	-DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
