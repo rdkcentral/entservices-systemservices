@@ -30,7 +30,7 @@ cd ${GITHUB_WORKSPACE}
 #1. Install Dependencies and packages
 
 apt update
-apt install -y libcurl4-openssl-dev valgrind lcov clang libsystemd-dev libboost-all-dev meson curl libunwind-dev libdrm-dev
+apt install -y libcurl4-openssl-dev valgrind lcov clang libsystemd-dev libboost-all-dev meson curl libunwind-dev libdrm-dev libprotobuf-dev protobuf-compiler
 pip install jsonref
 
 # Clone the required repositories
@@ -175,6 +175,26 @@ cmake -G Ninja -S ThunderTools -B build/ThunderTools \
     -DGENERIC_CMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
 
 cmake --build build/ThunderTools --target install
+
+
+############################
+# Build opentelemetry-cpp (required by the Thunder OpenTelemetry extension)
+echo "======================================================================================"
+echo "building opentelemetry-cpp"
+git clone --branch v1.18.0 --depth 1 https://github.com/open-telemetry/opentelemetry-cpp.git
+
+cmake -G Ninja -S opentelemetry-cpp -B build/opentelemetry-cpp \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DBUILD_TESTING=OFF \
+    -DWITH_BENCHMARK=OFF \
+    -DWITH_EXAMPLES=OFF \
+    -DWITH_OTLP_HTTP=ON \
+    -DWITH_OTLP_GRPC=OFF \
+    -DWITH_ABSEIL=OFF
+
+cmake --build build/opentelemetry-cpp --target install
 
 
 ############################
