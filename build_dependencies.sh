@@ -187,6 +187,7 @@ cmake -G Ninja -S opentelemetry-cpp -B build/opentelemetry-cpp \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DBUILD_SHARED_LIBS=ON \
     -DBUILD_TESTING=OFF \
     -DWITH_BENCHMARK=OFF \
     -DWITH_EXAMPLES=OFF \
