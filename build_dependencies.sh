@@ -187,6 +187,8 @@ cd -
 
 cmake -G Ninja -S Thunder -B build/Thunder \
     -DMESSAGING=ON \
+	-DWPEFRAMEWORK_OPENTELEMETRY=ON \
+	-DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr" \
     -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
     -DGENERIC_CMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake" \
