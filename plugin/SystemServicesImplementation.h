@@ -346,8 +346,8 @@ namespace WPEFramework
             void OnDeviceMgtUpdateReceived(IARM_BUS_SYSMGR_DeviceMgtUpdateInfo_Param_t *config);
             void OnSystemModeChanged(string mode);
             static void firmwareUpdateInfoReceived(void);
-            void reportFirmwareUpdateInfoReceived(string firmwareUpdateVersion,
-                        int httpStatus, bool success, string firmwareVersion, string responseString);
+            void reportFirmwareUpdateInfoReceived(const string& firmwareUpdateVersion,
+                        int httpStatus, bool success, const string& firmwareVersion, const string& responseString);
 
         private:
             mutable Core::CriticalSection _adminLock;

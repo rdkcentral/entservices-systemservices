@@ -1816,7 +1816,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
         
-        void SystemServicesImplementation::reportFirmwareUpdateInfoReceived(string firmwareUpdateVersion, int httpStatus, bool success, string firmwareVersion, string responseString)
+        void SystemServicesImplementation::reportFirmwareUpdateInfoReceived(const string& firmwareUpdateVersion, int httpStatus, bool success, const string& firmwareVersion, const string& responseString)
         {
             JsonObject params;
             params["status"] = httpStatus;
