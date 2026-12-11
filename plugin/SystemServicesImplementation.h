@@ -441,7 +441,7 @@ namespace WPEFramework
             void OnPwrMgrReboot(const string& requestedApp, const string& rebootReason);
             void OnRebootRequest(string reason);
             void OnTerritoryChanged(const string& oldTerritory, const string& newTerritory, const string& oldRegion="", const string& newRegion="");
-            void OnTimeZoneDSTChanged(string oldTimeZone, string newTimeZone, string oldAccuracy, string newAccuracy);
+            void OnTimeZoneDSTChanged(const string& oldTimeZone, const string& newTimeZone, const string& oldAccuracy, const string& newAccuracy);
             void OnBlocklistChanged(bool newBlocklistFlag, bool oldBlocklistFlag);
             /* Events : End */
 

@@ -3385,7 +3385,7 @@ namespace WPEFramework
 		    dispatchEvent(SYSTEMSERVICES_EVT_ONTERRITORYCHANGED, params);
 	    }
 	
-	    void SystemServicesImplementation::OnTimeZoneDSTChanged(string oldTimeZone, string newTimeZone, string oldAccuracy, string newAccuracy)
+	    void SystemServicesImplementation::OnTimeZoneDSTChanged(const string& oldTimeZone, const string& newTimeZone, const string& oldAccuracy, const string& newAccuracy)
 	    {
 		    JsonObject params;
 		    params["oldTimeZone"] = oldTimeZone;
