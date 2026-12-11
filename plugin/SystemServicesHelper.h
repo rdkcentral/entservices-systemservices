@@ -183,7 +183,7 @@ bool getDownloadProgress(int& downloadPercent);
  * @param2[out]	: Destination string object filled with file contents
  * @return	: <bool>; TRUE if operation success; else FALSE.
  */
-bool getFileContent(std::string fileName, std::string& fileContent);
+bool getFileContent(const std::string& fileName, std::string& fileContent);
 
 /***
  * @brief  : Used to read file contents into a vector
