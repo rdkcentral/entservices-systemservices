@@ -172,8 +172,10 @@ void PlatformCapsData::AddDashExclusionList(std::map <string, std::list <string>
 
   auto properties = getDeviceProperties();
 
-  if ((properties.find("ONLY_AVE_SUPPORTED") == properties.end()) ||
-      (properties.find("DISABLE_DASH_SUPPORT") == properties.end())) {
+  static const std::string onlyAveSupportedKey("ONLY_AVE_SUPPORTED");
+  static const std::string disableDashSupportKey("DISABLE_DASH_SUPPORT");
+  if ((properties.find(onlyAveSupportedKey) == properties.end()) ||
+      (properties.find(disableDashSupportKey) == properties.end())) {
     string str;
 
     if (getRFC(
