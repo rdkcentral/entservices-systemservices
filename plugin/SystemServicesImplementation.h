@@ -339,7 +339,7 @@ namespace WPEFramework
             Core::hresult GetTimeStatus(string& TimeQuality, string& TimeSrc, string& Time, bool& success) override;
             IPowerManager* getPwrMgrPluginInstance();
             void OnFirmwareUpdateStateChange(int state);
-            void OnTemperatureThresholdChanged(string thresholdType, bool exceed, float temperature);
+            void OnTemperatureThresholdChanged(const string& thresholdType, bool exceed, float temperature);
             void OnLogUpload(int newState);
             void OnClockSet();
             void OnFirmwarePendingReboot(int seconds); /* Event handler for Pending Reboot */

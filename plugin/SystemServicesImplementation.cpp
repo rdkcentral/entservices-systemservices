@@ -3142,7 +3142,7 @@ namespace WPEFramework
             }
         }
         
-        void SystemServicesImplementation::OnTemperatureThresholdChanged(string thresholdType, bool exceed, float temperature)
+        void SystemServicesImplementation::OnTemperatureThresholdChanged(const string& thresholdType, bool exceed, float temperature)
         {
             JsonObject params;
             params["thresholdType"] = thresholdType;
