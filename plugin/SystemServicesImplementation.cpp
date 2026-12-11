@@ -3081,7 +3081,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
 
-        void SystemServicesImplementation::OnSystemPowerStateChanged(string currentPowerState, string powerState)
+        void SystemServicesImplementation::OnSystemPowerStateChanged(const string& currentPowerState, const string& powerState)
         {
             if ("LIGHT_SLEEP" == powerState || "STANDBY" == powerState) {
                 if ("ON" == currentPowerState && m_logUploadBeforeDeepSleepEnabled) {

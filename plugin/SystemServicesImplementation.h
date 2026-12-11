@@ -437,7 +437,7 @@ namespace WPEFramework
 
             /* Events : Begin */
             void OnFirmwareUpdateInfoRecieved(string CallGUID);
-            void OnSystemPowerStateChanged(string currentPowerState, string powerState);
+            void OnSystemPowerStateChanged(const string& currentPowerState, const string& powerState);
             void OnPwrMgrReboot(string requestedApp, string rebootReason);
             void OnRebootRequest(string reason);
             void OnTerritoryChanged(string oldTerritory, string newTerritory, string oldRegion="", string newRegion="");
