@@ -5340,7 +5340,7 @@ TEST_F(SystemService_L2Test, SysImpl_SetOptOutTelemetry_COMRPC)
  * to call directly and cover uncovered branches.                       *
  * ------------------------------------------------------------------- */
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
-extern void stringToIarmMode(std::string mode, IARM_Bus_Daemon_SysMode_t& iarmMode);
+extern void stringToIarmMode(const std::string& mode, IARM_Bus_Daemon_SysMode_t& iarmMode);
 #endif
 
 TEST_F(SystemService_L2Test, SysImpl_StringToIarmMode_EASAndWarehouse)
