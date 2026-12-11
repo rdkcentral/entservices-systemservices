@@ -186,7 +186,7 @@ namespace WPEFramework
  
             class EXTERNAL Job : public Core::IDispatch {
             protected:
-                Job(SystemServicesImplementation* systemServicesImplementation, Event event, JsonObject &params)
+                Job(SystemServicesImplementation* systemServicesImplementation, Event event, const JsonObject &params)
                     : _systemServicesImplementation(systemServicesImplementation)
                     , _event(event)
                     , _params(params) {
@@ -206,7 +206,7 @@ namespace WPEFramework
                 }
 
             public:
-                static Core::ProxyType<Core::IDispatch> Create(SystemServicesImplementation* systemServicesImplementation, Event event, JsonObject  params) {
+                static Core::ProxyType<Core::IDispatch> Create(SystemServicesImplementation* systemServicesImplementation, Event event, const JsonObject &params) {
 #ifndef USE_THUNDER_R4
                     return (Core::proxy_cast<Core::IDispatch>(Core::ProxyType<Job>::Create(systemServicesImplementation, event, params)));
 #else
@@ -339,15 +339,15 @@ namespace WPEFramework
             Core::hresult GetTimeStatus(string& TimeQuality, string& TimeSrc, string& Time, bool& success) override;
             IPowerManager* getPwrMgrPluginInstance();
             void OnFirmwareUpdateStateChange(int state);
-            void OnTemperatureThresholdChanged(string thresholdType, bool exceed, float temperature);
+            void OnTemperatureThresholdChanged(const string& thresholdType, bool exceed, float temperature);
             void OnLogUpload(int newState);
             void OnClockSet();
             void OnFirmwarePendingReboot(int seconds); /* Event handler for Pending Reboot */
             void OnDeviceMgtUpdateReceived(IARM_BUS_SYSMGR_DeviceMgtUpdateInfo_Param_t *config);
-            void OnSystemModeChanged(string mode);
+            void OnSystemModeChanged(const string& mode);
             static void firmwareUpdateInfoReceived(void);
-            void reportFirmwareUpdateInfoReceived(string firmwareUpdateVersion,
-                        int httpStatus, bool success, string firmwareVersion, string responseString);
+            void reportFirmwareUpdateInfoReceived(const string& firmwareUpdateVersion,
+                        int httpStatus, bool success, const string& firmwareVersion, const string& responseString);
 
         private:
             mutable Core::CriticalSection _adminLock;
@@ -425,9 +425,9 @@ namespace WPEFramework
             std::string safeExtractAfterColon(const std::string& inputLine);
             bool readTerritoryFromFile();
             bool isStrAlphaUpper(string strVal);
-            bool isRegionValid(string regionStr);
-            uint32_t writeTerritory(string territory, string region);
-            bool setPowerStateConversion(std::string powerState);
+            bool isRegionValid(const string& regionStr);
+            uint32_t writeTerritory(const string& territory, const string& region);
+            bool setPowerStateConversion(const std::string& powerState);
 
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
             void InitializeIARM();
@@ -437,11 +437,11 @@ namespace WPEFramework
 
             /* Events : Begin */
             void OnFirmwareUpdateInfoRecieved(string CallGUID);
-            void OnSystemPowerStateChanged(string currentPowerState, string powerState);
-            void OnPwrMgrReboot(string requestedApp, string rebootReason);
+            void OnSystemPowerStateChanged(const string& currentPowerState, const string& powerState);
+            void OnPwrMgrReboot(const string& requestedApp, const string& rebootReason);
             void OnRebootRequest(string reason);
-            void OnTerritoryChanged(string oldTerritory, string newTerritory, string oldRegion="", string newRegion="");
-            void OnTimeZoneDSTChanged(string oldTimeZone, string newTimeZone, string oldAccuracy, string newAccuracy);
+            void OnTerritoryChanged(const string& oldTerritory, const string& newTerritory, const string& oldRegion="", const string& newRegion="");
+            void OnTimeZoneDSTChanged(const string& oldTimeZone, const string& newTimeZone, const string& oldAccuracy, const string& newAccuracy);
             void OnBlocklistChanged(bool newBlocklistFlag, bool oldBlocklistFlag);
             /* Events : End */
 

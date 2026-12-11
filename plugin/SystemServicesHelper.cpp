@@ -78,7 +78,7 @@ std::string dirnameOf(const std::string& fname)
  * @param2[in]	: Destination string to be filled with file contents
  * @return	: <bool>; TRUE if operation success; else FALSE.
  */
-bool dirExists(std::string fname)
+bool dirExists(const std::string& fname)
 {
     bool status = false;
     struct stat sb;
@@ -134,7 +134,7 @@ namespace WPEFramework {
             }
         }
 
-        string caseInsensitive(string str7)
+        string caseInsensitive(const string& str7)
         {
             string status = "ERROR";
             regex r("model=([^\r\n]*)\n?",
@@ -214,7 +214,7 @@ namespace WPEFramework {
             return bufferString;
         }
 
-        bool convert(string str3, string firm)
+        bool convert(const string& str3, string firm)
         {
             LOGWARN("INSIDE CONVERT\n");
             bool status = false;
@@ -256,7 +256,7 @@ void setJSONResponseArray(JsonObject& response, const char* key,
  * @param2[out]	: Destination string object filled with file contents
  * @return	: <bool>; TRUE if operation success; else FALSE.
  */
-bool getFileContent(std::string fileName, std::string& fileContent)
+bool getFileContent(const std::string& fileName, std::string& fileContent)
 {
     std::ifstream inFile(fileName.c_str(), ios::in);
     if (!inFile.is_open()) return false;
@@ -275,7 +275,7 @@ bool getFileContent(std::string fileName, std::string& fileContent)
  * @param2[in]	: Destination vector buffer to be filled with file contents
  * @return	: <bool>; TRUE if operation success; else FALSE.
  */
-bool getFileContent(std::string fileName, std::vector<std::string> & vecOfStrs)
+bool getFileContent(const std::string& fileName, std::vector<std::string> & vecOfStrs)
 {
     bool retStatus = false;
     std::ifstream inFile(fileName.c_str(), ios::in);
@@ -523,7 +523,7 @@ string currentDateTimeUtc(const char *fmt)
  * @param1[in]	: string; url to be encoded
  * @return		: string; encoded url
  */
-std::string url_encode(std::string urlIn)
+std::string url_encode(const std::string& urlIn)
 {
     std::string retval = "";
     CURL *c_url = NULL;
@@ -570,7 +570,7 @@ size_t writeCurlResponse(void *ptr, size_t size, size_t nmemb, std::string strea
  * @param2[in] : Key to each mac address
  * @param2[out]: mac address value to each key
  */
-void findMacInString(std::string totalStr, std::string macId, std::string& mac)
+void findMacInString(const std::string& totalStr, const std::string& macId, std::string& mac)
 {
     const std::regex re("^([0-9A-F]{2}[:]){5}([0-9A-F]{2})$");
     std::size_t found = totalStr.find(macId);
@@ -665,7 +665,7 @@ size_t curl_write(void *ptr, size_t size, size_t nmemb, void *stream)
 }
 
 /* Utility API for parsing the  DCM/Device properties file */
-bool parseConfigFile(const char* filename, string findkey, string &value)
+bool parseConfigFile(const char* filename, const string& findkey, string &value)
 {
     vector<std::string> lines;
     bool found=false;

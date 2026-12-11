@@ -173,7 +173,7 @@ namespace WPEFramework {
             reportTemperatureThresholdChange(std::move(thresholdType), isAboveThreshold, temperature);
         }
 
-        void CThermalMonitor::reportTemperatureThresholdChange(std::string thresholdType, bool isAboveThreshold, float temperature){
+        void CThermalMonitor::reportTemperatureThresholdChange(const std::string& thresholdType, bool isAboveThreshold, float temperature){
             LOGWARN("reportTemperatureThresholdChange called.");
         }
     }
