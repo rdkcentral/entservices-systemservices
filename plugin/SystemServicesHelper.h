@@ -191,7 +191,7 @@ bool getFileContent(const std::string& fileName, std::string& fileContent);
  * @param2[in] : Destination vector buffer to be filled with file contents
  * @return : <bool>; TRUE if operation success; else FALSE.
  */
-bool getFileContent(std::string fileName, std::vector<std::string> & vecOfStrs);
+bool getFileContent(const std::string& fileName, std::vector<std::string> & vecOfStrs);
 
 /***
  * @brief  : compare two C string case insensitively
