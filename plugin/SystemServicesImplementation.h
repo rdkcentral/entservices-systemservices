@@ -426,7 +426,7 @@ namespace WPEFramework
             bool readTerritoryFromFile();
             bool isStrAlphaUpper(string strVal);
             bool isRegionValid(const string& regionStr);
-            uint32_t writeTerritory(string territory, string region);
+            uint32_t writeTerritory(const string& territory, const string& region);
             bool setPowerStateConversion(const std::string& powerState);
 
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)

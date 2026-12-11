@@ -2698,7 +2698,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
 	    }
 
-	    uint32_t SystemServicesImplementation::writeTerritory(string territory, string region)
+	    uint32_t SystemServicesImplementation::writeTerritory(const string& territory, const string& region)
 	    {
 		    bool resp = false;
 		    ofstream outdata(TERRITORYFILE);
