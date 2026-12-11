@@ -372,6 +372,7 @@ namespace WPEFramework
             , m_deepSleepInProgress(false)
         {
             LOGINFO("Create SystemServicesImplementation Instance");
+			LOGINFO("created instance");
 
             SystemServicesImplementation::_instance = this;
 
