@@ -20,6 +20,11 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <cstdio>
+#include <climits>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <dirent.h>
 #include <cstring>
 #include <regex>
 #include <fstream>
@@ -29,6 +34,7 @@
 #include <sstream>
 #include <ctime>
 #include <iomanip>
+#include <random>
 #include <bits/stdc++.h>
 #include <algorithm>
 #include <curl/curl.h>
@@ -82,6 +88,101 @@ using WakeupSrcType             = WPEFramework::Exchange::IPowerManager::WakeupS
 using WakeupSrcConfig           = WPEFramework::Exchange::IPowerManager::WakeupSourceConfig;
 using IWakeupSourceConfigIterator  = WPEFramework::Exchange::IPowerManager::IWakeupSourceConfigIterator;
 using WakeupSourceConfigIteratorImpl = WPEFramework::Core::Service<WPEFramework::RPC::IteratorType<IWakeupSourceConfigIterator>>;
+
+bool isSafeTimeZoneName(const std::string& timeZone)
+{
+    LOGINFO("");
+    if (timeZone.empty() || timeZone[0] == '/' || timeZone.find("..") != std::string::npos) {
+        LOGWARN("isSafeTimeZoneName rejected: empty, absolute, or traversal input");
+        return false;
+    }
+    for (unsigned char character : timeZone) {
+        if (!std::isalnum(character) && character != '/' && character != '-' && character != '_' && character != '+' && character != '.')
+        {
+            LOGWARN("isSafeTimeZoneName rejected: contains invalid character");
+            return false;
+        }
+    }
+    LOGINFO("isSafeTimeZoneName accepted input");
+    return true;
+}
+
+bool stageSafeSplashScreen(const std::string& input, std::string& stagedPath)
+{
+    LOGINFO("");
+    struct stat inputStat;
+    if (input.empty())
+    {
+        LOGWARN("stageSafeSplashScreen rejected: empty path");
+        return false;
+    }
+
+    const int source = open(input.c_str(), O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC);
+    if (source < 0 || fstat(source, &inputStat) != 0 || !S_ISREG(inputStat.st_mode)) {
+        if (source >= 0)
+            close(source);
+        return false;
+    }
+
+    char resolvedBuffer[PATH_MAX] = {0};
+    const std::string descriptorPath = "/proc/self/fd/" + std::to_string(source);
+    const ssize_t resolvedLength = readlink(descriptorPath.c_str(), resolvedBuffer, sizeof(resolvedBuffer) - 1);
+    if (resolvedLength < 0) {
+        close(source);
+        return false;
+    }
+    const std::string resolved(resolvedBuffer, static_cast<size_t>(resolvedLength));
+    static const std::vector<std::string> allowedPrefixes = {"/opt/", "/tmp/", "/media/"};
+    if (std::none_of(allowedPrefixes.begin(), allowedPrefixes.end(), [&resolved](const std::string& prefix) { return resolved.rfind(prefix, 0) == 0; })) {
+        close(source);
+        return false;
+    }
+
+    std::string stagingPath;
+    int destination = -1;
+    std::random_device randomDevice;
+    for (int attempt = 0; attempt < 16 && destination < 0; ++attempt) {
+        char suffix[9];
+        snprintf(suffix, sizeof(suffix), "%08x", static_cast<unsigned int>(randomDevice()));
+        stagingPath = std::string("/tmp/systemservices-splash-") + suffix;
+        destination = open(stagingPath.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, S_IRUSR | S_IWUSR);
+        if (destination < 0 && errno != EEXIST)
+            break;
+    }
+    if (destination < 0) {
+        close(source);
+        return false;
+    }
+
+    bool copied = true;
+    std::vector<char> buffer(8192);
+    ssize_t bytesRead;
+    while ((bytesRead = read(source, buffer.data(), buffer.size())) > 0) {
+        ssize_t offset = 0;
+        while (offset < bytesRead) {
+            const ssize_t bytesWritten = write(destination, buffer.data() + offset, static_cast<size_t>(bytesRead - offset));
+            if (bytesWritten <= 0) {
+                copied = false;
+                break;
+            }
+            offset += bytesWritten;
+        }
+        if (!copied)
+            break;
+    }
+    if (bytesRead < 0 || fsync(destination) != 0)
+        copied = false;
+    close(source);
+    close(destination);
+    if (!copied) {
+        if (unlink(stagingPath.c_str()) != 0)
+            LOGWARN("Failed to remove staged splash file");
+        return false;
+    }
+    stagedPath = std::move(stagingPath);
+    LOGINFO("stageSafeSplashScreen staged file successfully");
+    return true;
+}
 
 #define MAX_REBOOT_DELAY 86400 /* 24Hr = 86400 sec */
 #define TR181_FW_DELAY_REBOOT "Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AutoReboot.fwDelayReboot"
@@ -251,6 +352,11 @@ namespace WPEFramework
             , _service(nullptr)
             , _pwrMgrNotification(*this)
             , _registeredEventHandlers(false)
+            , _powerModeClientId(0)
+#if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
+            , m_iarmEventHandlersRegistered(false)
+#endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
+            , m_deepSleepInProgress(false)
         {
             LOGINFO("Create SystemServicesImplementation Instance");
 
@@ -287,14 +393,17 @@ namespace WPEFramework
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::INetworkStandbyModeChangedNotification>());
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IThermalModeChangedNotification>());
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IRebootNotification>());
-                _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModeChangedNotification>());		    
+                _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModeChangedNotification>());		
+                _powerManagerPlugin->RemovePowerModePreChangeClient(_powerModeClientId);
+                _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModePreChangeNotification>());
+                _powerModeClientId = 0;
                 _powerManagerPlugin.Reset();
             }
 
             _registeredEventHandlers = false;
             m_operatingModeTimer.stop();
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
-            DeinitializeIARM();
+            UnregisterIARMEventHandlers();
 #endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
             // Close COM-RPC link
             DSHelper::Close();
@@ -445,23 +554,37 @@ namespace WPEFramework
             {
                 IARM_Result_t res;
                 IARM_CHECK( IARM_Bus_RegisterCall(IARM_BUS_COMMON_API_SysModeChange, _SysModeChange));
+                RegisterIARMEventHandlers();
+            }
+        }
+
+        void SystemServicesImplementation::RegisterIARMEventHandlers()
+        {
+            if (!m_iarmEventHandlersRegistered && Utils::IARM::isConnected())
+            {
+				IARM_Result_t res;
                 IARM_CHECK( IARM_Bus_RegisterEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE, _systemStateChanged));
                 IARM_CHECK( IARM_Bus_RegisterEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_DEVICE_UPDATE_RECEIVED, _deviceMgtUpdateReceived));
 #ifdef ENABLE_SYSTIMEMGR_SUPPORT
                 IARM_CHECK( IARM_Bus_RegisterEventHandler(IARM_BUS_SYSTIME_MGR_NAME, cTIMER_STATUS_UPDATE, _timerStatusEventHandler));
 #endif// ENABLE_SYSTIMEMGR_SUPPORT
+                m_iarmEventHandlersRegistered = true;
             }
 	    
         }
 
-        void SystemServicesImplementation::DeinitializeIARM()
+        void SystemServicesImplementation::UnregisterIARMEventHandlers()
         {
-            if (Utils::IARM::isConnected())
+            if (m_iarmEventHandlersRegistered && Utils::IARM::isConnected())
             {
                 IARM_Result_t res;
                 IARM_CHECK( IARM_Bus_RemoveEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_SYSTEMSTATE, _systemStateChanged));
-		        IARM_CHECK( IARM_Bus_RemoveEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_DEVICE_UPDATE_RECEIVED, _deviceMgtUpdateReceived));
+                IARM_CHECK( IARM_Bus_RemoveEventHandler(IARM_BUS_SYSMGR_NAME, IARM_BUS_SYSMGR_EVENT_DEVICE_UPDATE_RECEIVED, _deviceMgtUpdateReceived));
+#ifdef ENABLE_SYSTIMEMGR_SUPPORT
+                IARM_CHECK( IARM_Bus_RemoveEventHandler(IARM_BUS_SYSTIME_MGR_NAME, cTIMER_STATUS_UPDATE, _timerStatusEventHandler));
+#endif// ENABLE_SYSTIMEMGR_SUPPORT
             }
+            m_iarmEventHandlersRegistered = false;
         }
 #endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
 
@@ -480,11 +603,17 @@ namespace WPEFramework
                 _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IThermalModeChangedNotification>());
                 _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IRebootNotification>());
                 _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModeChangedNotification>());
+                _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModePreChangeNotification>());
+                _powerManagerPlugin->AddPowerModePreChangeClient("SystemServices", _powerModeClientId);
             }
+
+            LOGDBG("Event handlers registered: %s _powerModeClientId: %u", _registeredEventHandlers ? "true" : "false", _powerModeClientId);
         }
 
         void SystemServicesImplementation::OnPowerModeChanged(const PowerState currentState, const PowerState newState)
         {
+            LOGINFO("Power mode changed from %d to %d", currentState, newState);
+            
             std::string curPowerState,newPowerState = "";
 
             curPowerState = powerModeEnumToString(currentState);
@@ -498,6 +627,54 @@ namespace WPEFramework
             } else {
                 LOGERR("SystemServicesImplementation::_instance is NULL.\n");
             }
+        }
+
+        void SystemServicesImplementation::OnPowerModePreChange(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter)
+        {
+            LOGINFO("Scheduling PowerModePreChange processing on a worker thread");
+             _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeClientId, transactionId, 1);
+            Core::IWorkerPool::Instance().Submit(PowerModePreChangeJob::Create(this, currentState, newState, transactionId, stateChangeAfter));
+            return;
+        }
+
+        void SystemServicesImplementation::OnPowerModePreChangeAsync(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter)
+        {
+            LOGINFO("PowerModePreChange: Current State %s, New State %s, Transaction ID %d, State Change After %d\n",
+                    powerModeEnumToString(currentState).c_str(),
+                    powerModeEnumToString(newState).c_str(),
+                    transactionId,
+                    stateChangeAfter);
+
+            const bool enteringDeepSleep =
+                (newState == Exchange::IPowerManager::PowerState::POWER_STATE_STANDBY_DEEP_SLEEP) &&
+                (currentState == Exchange::IPowerManager::PowerState::POWER_STATE_STANDBY ||
+                 currentState == Exchange::IPowerManager::PowerState::POWER_STATE_STANDBY_LIGHT_SLEEP);
+            
+            if (enteringDeepSleep) {
+                LOGINFO("Entering deep sleep mode.\n");
+
+                {
+                    std::lock_guard<std::mutex> lock(m_getFirmwareInfoThreadMutex);
+                    m_deepSleepInProgress = true;                
+                    if (m_getFirmwareInfoThread.get().joinable()) {
+                        m_getFirmwareInfoThread.get().join();
+                    }
+                }
+#if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
+                UnregisterIARMEventHandlers();
+#endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
+            } else {
+                {
+                    std::lock_guard<std::mutex> lock(m_getFirmwareInfoThreadMutex);
+                    m_deepSleepInProgress = false;                    
+                }
+#if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
+                
+                RegisterIARMEventHandlers();
+#endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
+            }
+            LOGINFO("Power mode change completed for client ID: %u", _powerModeClientId);
+            _powerManagerPlugin->PowerModePreChangeComplete(_powerModeClientId, transactionId);
         }
 
         std::string SystemServicesImplementation::powerModeEnumToString(PowerState state)
@@ -1805,6 +1982,13 @@ namespace WPEFramework
             LOGINFO("GUID=%s", GUID.c_str());
             try
             {
+                std::lock_guard<std::mutex> lock(m_getFirmwareInfoThreadMutex);
+                if (m_deepSleepInProgress) {
+                    asyncResponse = false;
+                    success = false;
+                    LOGWARN("Firmware update check skipped during deep sleep");
+                    return Core::ERROR_NONE;
+                }
                 if (m_getFirmwareInfoThread.get().joinable()) {
                     m_getFirmwareInfoThread.get().join();
                 }
@@ -2429,33 +2613,31 @@ namespace WPEFramework
         
         Core::hresult SystemServicesImplementation::SetBootLoaderSplashScreen(const string& path, ErrorInfo& error, bool& success)
         {
-            LOGINFO("path=%s", path.c_str());
-            string strBLSplashScreenPath = path;
-            bool fileExists = Utils::fileExists(strBLSplashScreenPath.c_str());
-            if((strBLSplashScreenPath != "") && fileExists)
+            LOGINFO("SetBootLoaderSplashScreen called");
+            string strBLSplashScreenPath;
+            if (!stageSafeSplashScreen(path, strBLSplashScreenPath))
             {
-                IARM_Bus_MFRLib_SetBLSplashScreen_Param_t mfrparam;
-                std::strncpy(mfrparam.path, strBLSplashScreenPath.c_str(), sizeof(mfrparam.path));
-                mfrparam.path[sizeof(mfrparam.path) - 1] = '\0';
-                IARM_Result_t result = IARM_Bus_Call(IARM_BUS_MFRLIB_NAME, IARM_BUS_MFRLIB_API_SetBlSplashScreen, (void *)&mfrparam, sizeof(mfrparam));
-                if (result != IARM_RESULT_SUCCESS){
-                    LOGERR("Update failed. path: %s, fileExists %s, IARM result %d ",strBLSplashScreenPath.c_str(),fileExists ? "true" : "false",result);
-                    error.message = "Update failed";
-                    error.code = "-32002";
-                    success = false;
-                }
-                else 
-                {
-                    LOGINFO("BootLoaderSplashScreen updated successfully");
-                    success =true;
-                }
-            }
-            else
-            {
-                LOGERR("Invalid path. path: %s, fileExists %s ",strBLSplashScreenPath.c_str(),fileExists ? "true" : "false");
+                LOGERR("Rejected invalid splash screen input");
                 error.message = "Invalid path";
                 error.code = "-32001";
                 success = false;
+                return Core::ERROR_NONE;
+            }
+
+            IARM_Bus_MFRLib_SetBLSplashScreen_Param_t mfrparam;
+            std::strncpy(mfrparam.path, strBLSplashScreenPath.c_str(), sizeof(mfrparam.path));
+            mfrparam.path[sizeof(mfrparam.path) - 1] = '\0';
+            IARM_Result_t result = IARM_Bus_Call(IARM_BUS_MFRLIB_NAME, IARM_BUS_MFRLIB_API_SetBlSplashScreen, (void *)&mfrparam, sizeof(mfrparam));
+            if (result != IARM_RESULT_SUCCESS){
+                LOGERR("BootLoaderSplashScreen update failed: IARM result %d", result);
+                error.message = "Update failed";
+                error.code = "-32002";
+                success = false;
+            }
+            else
+            {
+                LOGINFO("BootLoaderSplashScreen updated successfully");
+                success =true;
             }
             LOGINFO("response: error.code=%s, error.message=%s, success=%s", error.code.c_str(), error.message.c_str(), success ? "true" : "false");
             return Core::ERROR_NONE;
@@ -2611,7 +2793,18 @@ namespace WPEFramework
                                     resp = false;
                                 }
                             }
-
+#ifdef ENABLE_LINK_LOCALTIME
+                            // RDKEMW-29144: During the migration from RDK-V to RDK-E entOS stack, 
+                            // ensure the localtime link is correctly set though timeZoneDST file might be available with the correct timezone information
+                            // If the localtime link does not exist, create it
+                            else {
+                                LOGWARN("Given TimeZone and timeZoneDST file has the same value, checking the localtime link status.");
+                                if (!Utils::fileExists(LOCALTIME_FILE)) {
+                                    LOGWARN("Localtime link does not exist. Creating link to %s", city.c_str());
+                                    symlink(city.c_str(), LOCALTIME_FILE);
+                                }
+                            }
+#endif/*ENABLE_LINK_LOCALTIME*/
                             std::string oldAccuracy = getTimeZoneAccuracyDSTHelper();
                             std::string currentAccuracy = accuracy;
 
@@ -2914,27 +3107,6 @@ namespace WPEFramework
             params["powerState"] = powerState;
             params["currentPowerState"] = currentPowerState;
             LOGWARN("power state changed from '%s' to '%s'", currentPowerState.c_str(), powerState.c_str());
-
-            char value[256] = {0};
-            snprintf(value, sizeof(value), "power state changed from");
-            t2_event_s((char*)"PwrStateChng_split", value);
-
-            if (currentPowerState == "ON" && powerState == "LIGHT_SLEEP")
-            {
-                t2_event_d((char*)"SYST_INFO_ThunderSleep1", 1);
-            }
-            else if (currentPowerState == "LIGHT_SLEEP" && powerState == "DEEP_SLEEP")
-            {
-                t2_event_d((char*)"SYST_INFO_ThunderSleep2", 1);
-            }
-            else if (currentPowerState == "DEEP_SLEEP" && powerState == "LIGHT_SLEEP")
-            {
-                t2_event_d((char*)"SYST_INFO_ThunderWake1", 1);
-            }
-            else if (currentPowerState == "LIGHT_SLEEP" && powerState == "ON")
-            {
-                t2_event_d((char*)"SYST_INFO_ThunderWake2", 1);
-            }
             dispatchEvent(SYSTEMSERVICES_EVT_ONSYSTEMPOWERSTATECHANGED, params);
         }
         
@@ -3275,20 +3447,44 @@ namespace WPEFramework
         {
             bool ret = true;
 
-            std::string cmd = "zdump ";
-            cmd += entry;
-            
+            LOGINFO("processTimeZones called");
+            /* Security: reject shell metacharacters in the entry before passing to popen.
+             * Only allow characters valid in Olson timezone paths: alphanumeric, '/', '-', '_', '+', '.' */
+            for (char c : entry) {
+                if (!std::isalnum(static_cast<unsigned char>(c)) && c != '/' && c != '-' && c != '_' && c != '+' && c != '.') {
+                    LOGERR("Rejected timezone entry with invalid character 0x%02x: '%s'", (unsigned char)c, entry.c_str());
+                    return false;
+                }
+            }
+
+            /* Canonicalize the path and verify it stays within ZONEINFO_DIR */
+            char resolvedPath[PATH_MAX] = {0};
+            if (realpath(entry.c_str(), resolvedPath) != nullptr) {
+                std::string zoneinfoPrefix(ZONEINFO_DIR);
+                if (std::string(resolvedPath) != zoneinfoPrefix &&
+                    std::string(resolvedPath).rfind(zoneinfoPrefix + "/", 0) != 0) {
+                    LOGERR("Timezone path escapes ZONEINFO_DIR: '%s' -> '%s'", entry.c_str(), resolvedPath);
+                    return false;
+                }
+                entry = resolvedPath;
+            }
+
             if (0 != access(entry.c_str(), F_OK))
             {
                 LOGERR("Timezone is not in olson format ('%s')", entry.c_str());
                 return false;
             }
 
+			std::string cmd = "zdump ";
+            cmd += entry;
+			bool isDir = false;
+
             struct stat deStat;
             if (0 == stat(entry.c_str(), &deStat))
             {
                 if (S_ISDIR(deStat.st_mode))
                 {
+                    isDir = true;
                     cmd += "/*";
                 }
             }
@@ -3297,7 +3493,8 @@ namespace WPEFramework
                 LOGERR("stat() failed: %s", strerror(errno));
             }
 
-            FILE *p = popen(cmd.c_str(), "r");
+            FILE *p = isDir ? v_secure_popen("r", "sh -c %s", cmd.c_str())
+                            : v_secure_popen("r", "zdump %s", entry.c_str());
 
             if(!p)
             {
@@ -3356,15 +3553,15 @@ namespace WPEFramework
                 }
             }
 
-            int err = pclose(p);
+            int err = v_secure_pclose(p);
 
             if (0 != err)
-            {    
+            {
                 LOGERR("%s failed with code %d", cmd.c_str(), err);
                 return false;
             }
 
-	        long unsigned int n=0;
+            long unsigned int n=0;
             for (n = 0 ; n < dirs.size(); n++) {
                 std::string name = dirs[n];
 
@@ -3385,6 +3582,8 @@ namespace WPEFramework
 
         Core::hresult SystemServicesImplementation::GetTimeZones(IStringIterator* const& timeZones, string& zoneinfo, bool& success)
         {
+            success = false;
+
             if (timeZones == nullptr || timeZones->Count() == 0)
             {
                 LOGINFO("No timezone list provided, processing all");
@@ -3399,6 +3598,13 @@ namespace WPEFramework
                 {
                     if (tz.empty())
                         continue;
+
+                    /* Security: reject traversal sequences and absolute paths to prevent
+                     * directory listing / file-existence oracle outside ZONEINFO_DIR */
+                    if (!isSafeTimeZoneName(tz)) {
+                        LOGERR("Rejected timezone with path traversal: %s", tz.c_str());
+                        continue;
+                    }
 
                     std::string path = std::string(ZONEINFO_DIR) + "/" + tz;
                     bool status = processTimeZones(std::move(path), dirObject);
