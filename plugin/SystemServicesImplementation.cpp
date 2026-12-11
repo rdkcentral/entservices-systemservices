@@ -3461,8 +3461,9 @@ namespace WPEFramework
             char resolvedPath[PATH_MAX] = {0};
             if (realpath(entry.c_str(), resolvedPath) != nullptr) {
                 std::string zoneinfoPrefix(ZONEINFO_DIR);
-                if (std::string(resolvedPath) != zoneinfoPrefix &&
-                    std::string(resolvedPath).rfind(zoneinfoPrefix + "/", 0) != 0) {
+                const std::string resolved(resolvedPath);
+                if (resolved != zoneinfoPrefix &&
+                    resolved.rfind(zoneinfoPrefix + "/", 0) != 0) {
                     LOGERR("Timezone path escapes ZONEINFO_DIR: '%s' -> '%s'", entry.c_str(), resolvedPath);
                     return false;
                 }
