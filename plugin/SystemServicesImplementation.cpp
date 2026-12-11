@@ -3110,7 +3110,7 @@ namespace WPEFramework
             dispatchEvent(SYSTEMSERVICES_EVT_ONSYSTEMPOWERSTATECHANGED, params);
         }
         
-        void SystemServicesImplementation::OnSystemModeChanged(string mode)
+        void SystemServicesImplementation::OnSystemModeChanged(const string& mode)
         {
             JsonObject params;
             params["mode"] = mode;

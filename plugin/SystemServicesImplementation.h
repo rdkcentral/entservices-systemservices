@@ -344,7 +344,7 @@ namespace WPEFramework
             void OnClockSet();
             void OnFirmwarePendingReboot(int seconds); /* Event handler for Pending Reboot */
             void OnDeviceMgtUpdateReceived(IARM_BUS_SYSMGR_DeviceMgtUpdateInfo_Param_t *config);
-            void OnSystemModeChanged(string mode);
+            void OnSystemModeChanged(const string& mode);
             static void firmwareUpdateInfoReceived(void);
             void reportFirmwareUpdateInfoReceived(const string& firmwareUpdateVersion,
                         int httpStatus, bool success, const string& firmwareVersion, const string& responseString);
