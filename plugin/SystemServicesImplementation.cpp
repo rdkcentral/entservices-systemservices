@@ -3161,7 +3161,7 @@ namespace WPEFramework
             }
         }
         
-        void SystemServicesImplementation::OnPwrMgrReboot(string requestedApp, string rebootReason)
+        void SystemServicesImplementation::OnPwrMgrReboot(const string& requestedApp, const string& rebootReason)
         {
             JsonObject params;
             params["requestedApp"] = requestedApp;
