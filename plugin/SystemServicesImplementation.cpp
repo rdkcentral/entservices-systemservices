@@ -44,9 +44,9 @@
 #include <core/core.h>
 #include <core/JSON.h>
 #include<interfaces/entservices_errorcodes.h>
+#include <messaging/TelemetryControl.h>
 
 #include "SystemServicesImplementation.h"
-#include <telemetry_busmessage_sender.h>
 
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
 #include "libIBusDaemon.h"
@@ -88,6 +88,19 @@ using WakeupSrcType             = WPEFramework::Exchange::IPowerManager::WakeupS
 using WakeupSrcConfig           = WPEFramework::Exchange::IPowerManager::WakeupSourceConfig;
 using IWakeupSourceConfigIterator  = WPEFramework::Exchange::IPowerManager::IWakeupSourceConfigIterator;
 using WakeupSourceConfigIteratorImpl = WPEFramework::Core::Service<WPEFramework::RPC::IteratorType<IWakeupSourceConfigIterator>>;
+
+namespace WPEFramework
+{
+    namespace Plugin
+    {
+        DEFINE_TELEMETRY_CATEGORY(WPE_INFO_MigBoottype_split)
+        DEFINE_TELEMETRY_CATEGORY(FWFail_split)
+        DEFINE_TELEMETRY_CATEGORY(WakeUPRsn_split)
+        DEFINE_TELEMETRY_CATEGORY(SYST_ERR_TerritoryNotSet)
+        DEFINE_TELEMETRY_CATEGORY(SYST_INFO_NWenable)
+        DEFINE_TELEMETRY_CATEGORY(SYST_INFO_NwDisable)
+    }
+}
 
 bool isSafeTimeZoneName(const std::string& timeZone)
 {
@@ -1608,9 +1621,8 @@ namespace WPEFramework
                         bootInfo.bootType = it->second;
                     }
                     
-                    char value[256] = {0};
-                    snprintf(value, sizeof(value), "\"bootType\":\"%s\"", bootInfo.bootType.c_str());
-                    t2_event_s((char*)"WPE_INFO_MigBoottype_split", value);
+                    string value = "\"bootType\":\"" + bootInfo.bootType + "\"";
+                    TELEMETRY(WPE_INFO_MigBoottype_split, value);
                 }
                 migrationObject->Release();
             }
@@ -1808,9 +1820,8 @@ namespace WPEFramework
 
             failReason = FwFailReasonToText.at(fwFailReason);
             std::string failReasonStr = FwFailReasonToText.at(fwFailReason);
-            char value[256] = {0};
-            snprintf(value, sizeof(value), "getLastFirmwareFailureReason: response=%s", failReasonStr.c_str());
-            t2_event_s((char*)"FWFail_split", value);
+            string value = "getLastFirmwareFailureReason: response=" + failReasonStr;
+            TELEMETRY(FWFail_split, value);
             success = true;
             LOGINFO("response: failReason=%s, success=%s", failReason.c_str(), success ? "true" : "false");
             return Core::ERROR_NONE;
@@ -2187,9 +2198,8 @@ namespace WPEFramework
             }
             LOGWARN("WakeupReason : %s\n", wakeupReason.c_str());
             
-            char value[256] = {0};
-            snprintf(value, sizeof(value), "WakeupReason : %s", wakeupReason.c_str());
-            t2_event_s((char*)"WakeUPRsn_split", value);
+            string value = "WakeupReason : " + wakeupReason;
+            TELEMETRY(WakeUPRsn_split, value);
 
             LOGINFO("response: wakeupReason=%s, success=%s", wakeupReason.c_str(), success ? "true" : "false");
             return Core::ERROR_NONE;
@@ -2302,7 +2312,7 @@ namespace WPEFramework
             
 		        }else{
 		    	    LOGERR("Territory is not set");
-		    	    t2_event_d((char*)"SYST_ERR_TerritoryNotSet", 1);
+                    TELEMETRY(SYST_ERR_TerritoryNotSet, static_cast<uint32_t>(1));
 		        }
             }
             catch(...){
@@ -2590,9 +2600,9 @@ namespace WPEFramework
             LOGWARN("setNetworkStandbyMode called, with NwStandbyMode : %s\n", (nwStandby)?("Enabled"):("Disabled"));
 
             if (nwStandby) {
-               t2_event_d((char*)"SYST_INFO_NWenable", 1);
+               TELEMETRY(SYST_INFO_NWenable, static_cast<uint32_t>(1));
             } else {
-               t2_event_d((char*)"SYST_INFO_NwDisable", 1);
+               TELEMETRY(SYST_INFO_NwDisable, static_cast<uint32_t>(1));
             }
 
             ASSERT (_powerManagerPlugin);
