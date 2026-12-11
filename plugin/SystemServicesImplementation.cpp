@@ -2059,10 +2059,10 @@ namespace WPEFramework
                 }
             }
             else if (getFileContent(FWDNLDSTATUS_FILE_NAME, lines)) {
+                const std::string delimiter = "|";
                 for (std::vector<std::string>::const_iterator i = lines.begin();
                         i != lines.end(); ++i) {
                     std::string line = *i;
-                    std::string delimiter = "|";
                     size_t pos = 0;
                     std::string token;
 
