@@ -136,6 +136,21 @@ jobs:
           path: googletest
           ref: v1.15.0
 
+      - name: Add module declarations to component L2 test libraries
+        # Component L2 targets omit Module.cpp, leaving Plugin_L2TestsDD/IN undefined.
+        shell: bash
+        run: |
+          for component in telemetry systemservices usersettings persistentstore powermanager; do
+            patch --batch --forward "$GITHUB_WORKSPACE/entservices-$component/Tests/L2Tests/CMakeLists.txt" <<'PATCH'
+          --- CMakeLists.txt
+          +++ CMakeLists.txt
+          @@ -1 +1,2 @@
+          -add_library(${MODULE_NAME} SHARED ${SRC_FILES})
+          +add_library(${MODULE_NAME} SHARED ${SRC_FILES}
+          +    "${CMAKE_CURRENT_SOURCE_DIR}/../../../entservices-testframework/Tests/L2Tests/L2TestsPlugin/Module.cpp")
+          PATCH
+          done
+
       - name: Build ThunderTools
         run: >
           cmake
