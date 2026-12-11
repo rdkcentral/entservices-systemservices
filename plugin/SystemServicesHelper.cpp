@@ -570,7 +570,7 @@ size_t writeCurlResponse(void *ptr, size_t size, size_t nmemb, std::string strea
  * @param2[in] : Key to each mac address
  * @param2[out]: mac address value to each key
  */
-void findMacInString(std::string totalStr, std::string macId, std::string& mac)
+void findMacInString(const std::string& totalStr, const std::string& macId, std::string& mac)
 {
     const std::regex re("^([0-9A-F]{2}[:]){5}([0-9A-F]{2})$");
     std::size_t found = totalStr.find(macId);
