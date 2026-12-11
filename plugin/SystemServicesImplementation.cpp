@@ -302,7 +302,7 @@ std::string iarmModeToString(IARM_Bus_Daemon_SysMode_t& iarmMode)
     return MODE_NORMAL;
 }
 
-void stringToIarmMode(std::string mode, IARM_Bus_Daemon_SysMode_t& iarmMode)
+void stringToIarmMode(const std::string& mode, IARM_Bus_Daemon_SysMode_t& iarmMode)
 {
     if (MODE_WAREHOUSE == mode) {
         iarmMode = IARM_BUS_SYS_MODE_WAREHOUSE;
