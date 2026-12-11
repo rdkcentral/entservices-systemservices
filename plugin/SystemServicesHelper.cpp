@@ -78,7 +78,7 @@ std::string dirnameOf(const std::string& fname)
  * @param2[in]	: Destination string to be filled with file contents
  * @return	: <bool>; TRUE if operation success; else FALSE.
  */
-bool dirExists(std::string fname)
+bool dirExists(const std::string& fname)
 {
     bool status = false;
     struct stat sb;
