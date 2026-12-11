@@ -137,10 +137,10 @@ jobs:
           ref: v1.15.0
 
       - name: Add module declarations to component L2 test libraries
-        # Component L2 targets omit Module.cpp, leaving Plugin_L2TestsDD/IN undefined.
+        # Component L2 targets omit Module.cpp, leaving Plugin_L2Test undefined.
         shell: bash
         run: |
-          for component in telemetry systemservices usersettings persistentstore powermanager; do
+          for component in systemservices powermanager; do
             patch --batch --forward "$GITHUB_WORKSPACE/entservices-$component/Tests/L2Tests/CMakeLists.txt" <<'PATCH'
           --- CMakeLists.txt
           +++ CMakeLists.txt
