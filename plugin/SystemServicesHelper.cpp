@@ -214,7 +214,7 @@ namespace WPEFramework {
             return bufferString;
         }
 
-        bool convert(string str3, string firm)
+        bool convert(const string& str3, string firm)
         {
             LOGWARN("INSIDE CONVERT\n");
             bool status = false;

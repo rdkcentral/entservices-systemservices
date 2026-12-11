@@ -156,7 +156,7 @@ namespace WPEFramework {
         string trim(const string& s);
         string getModel();
         string convertCase(string str);
-        bool convert(string str3,string firm);
+        bool convert(const string& str3,string firm);
     } //namespace Plugin
 } //namespace WPEFramework
 
