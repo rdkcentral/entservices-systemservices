@@ -407,7 +407,8 @@ std::map<string, uint8_t> PlatformCapsData::DeviceCapsFeatures() const {
   result["rdk_rne"] = 1;
 #endif
 
-  it = properties.find("UHD_4K_DECODE");
+  static const std::string uhd4kDecodeKey("UHD_4K_DECODE");
+  it = properties.find(uhd4kDecodeKey);
   if (it != properties.end()) {
     result["uhd_4k_decode"] = atoi(it->second.c_str());
   } else {
