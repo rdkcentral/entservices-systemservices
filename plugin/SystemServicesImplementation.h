@@ -440,7 +440,7 @@ namespace WPEFramework
             void OnSystemPowerStateChanged(const string& currentPowerState, const string& powerState);
             void OnPwrMgrReboot(const string& requestedApp, const string& rebootReason);
             void OnRebootRequest(string reason);
-            void OnTerritoryChanged(string oldTerritory, string newTerritory, string oldRegion="", string newRegion="");
+            void OnTerritoryChanged(const string& oldTerritory, const string& newTerritory, const string& oldRegion="", const string& newRegion="");
             void OnTimeZoneDSTChanged(string oldTimeZone, string newTimeZone, string oldAccuracy, string newAccuracy);
             void OnBlocklistChanged(bool newBlocklistFlag, bool oldBlocklistFlag);
             /* Events : End */

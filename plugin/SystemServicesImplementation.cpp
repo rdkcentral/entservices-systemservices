@@ -3371,7 +3371,7 @@ namespace WPEFramework
             dispatchEvent(SYSTEMSERVICES_EVT_ONFWPENDINGREBOOT, params);
         }
         
-        void SystemServicesImplementation::OnTerritoryChanged(string oldTerritory, string newTerritory, string oldRegion, string newRegion)
+        void SystemServicesImplementation::OnTerritoryChanged(const string& oldTerritory, const string& newTerritory, const string& oldRegion, const string& newRegion)
 	    {
 		    JsonObject params;
 		    params["oldTerritory"] = oldTerritory;
