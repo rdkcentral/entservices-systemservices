@@ -240,7 +240,7 @@ string currentDateTimeUtc(const char *fmt);
  * @param1[in]	: string; url to be encoded
  * @return		: string; encoded url
  */
-std::string url_encode(std::string urlIn);
+std::string url_encode(const std::string& urlIn);
 
 /***
  * @brief   : To construct url encoded from string passed
