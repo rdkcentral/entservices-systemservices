@@ -152,6 +152,7 @@ public:
         m_condition_variable.notify_one();
     }
 
+
     void OnSystemPowerStateChanged(const string& powerState, const string& currentPowerState) override
     {
         TEST_LOG("OnSystemPowerStateChanged notification received");
