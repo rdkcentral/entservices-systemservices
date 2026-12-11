@@ -134,7 +134,7 @@ namespace WPEFramework {
             }
         }
 
-        string caseInsensitive(string str7)
+        string caseInsensitive(const string& str7)
         {
             string status = "ERROR";
             regex r("model=([^\r\n]*)\n?",

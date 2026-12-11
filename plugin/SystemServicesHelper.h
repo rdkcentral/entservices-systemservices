@@ -150,7 +150,7 @@ namespace WPEFramework {
          with updated module error status.
          */
         void populateResponseWithError(int errorCode, uint32_t &SysSrv_Status , std::string &errorMessage);
-        string caseInsensitive(string str7);
+        string caseInsensitive(const string& str7);
         string ltrim(const string& s);
         string rtrim(const string& s);
         string trim(const string& s);
