@@ -291,7 +291,7 @@ void removeCharsFromString(string &str, const char* charsToRemove);
  * @param2[out]: Boolean value either true/false
  */
 
-bool parseConfigFile(const char* filename, string findkey, string &value);
+bool parseConfigFile(const char* filename, const string& findkey, string &value);
 
 /**
  * @brief Curl write request callback handler.

@@ -665,7 +665,7 @@ size_t curl_write(void *ptr, size_t size, size_t nmemb, void *stream)
 }
 
 /* Utility API for parsing the  DCM/Device properties file */
-bool parseConfigFile(const char* filename, string findkey, string &value)
+bool parseConfigFile(const char* filename, const string& findkey, string &value)
 {
     vector<std::string> lines;
     bool found=false;
