@@ -1716,7 +1716,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
 
-        bool SystemServicesImplementation::setPowerStateConversion(std::string powerState)
+        bool SystemServicesImplementation::setPowerStateConversion(const std::string& powerState)
         {
             Core::hresult status = Core::ERROR_GENERAL;
             WPEFramework::Exchange::IPowerManager::PowerState pwrMgrState;
