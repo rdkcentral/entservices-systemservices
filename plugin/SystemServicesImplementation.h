@@ -425,7 +425,7 @@ namespace WPEFramework
             std::string safeExtractAfterColon(const std::string& inputLine);
             bool readTerritoryFromFile();
             bool isStrAlphaUpper(string strVal);
-            bool isRegionValid(string regionStr);
+            bool isRegionValid(const string& regionStr);
             uint32_t writeTerritory(string territory, string region);
             bool setPowerStateConversion(const std::string& powerState);
 

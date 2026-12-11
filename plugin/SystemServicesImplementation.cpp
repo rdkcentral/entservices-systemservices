@@ -2335,7 +2335,7 @@ namespace WPEFramework
 		    return true;
 	    }
 
-	    bool SystemServicesImplementation::isRegionValid(string regionStr)
+	    bool SystemServicesImplementation::isRegionValid(const string& regionStr)
 	    {
 		    bool retVal = false;
 		    if(regionStr.length() < 7){
