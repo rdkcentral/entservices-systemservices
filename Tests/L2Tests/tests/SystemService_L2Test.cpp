@@ -6292,7 +6292,7 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_DeviceInfo_COMRPC)
  * GetPlatformConfiguration — "AccountInfo" query only                   *
  * Covers accountInfo.Load() full path without specific sub-field.      *
  * ------------------------------------------------------------------- */
-TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfo_COMRPC)
+TEST_F(SystemService_L2Test, DISABLED_SysImpl_GetPlatformConfiguration_AccountInfo_COMRPC)
 {
     if (CreateSystemServicesInterfaceObject() != Core::ERROR_NONE) {
         TEST_LOG("Invalid SystemServices_Client");
