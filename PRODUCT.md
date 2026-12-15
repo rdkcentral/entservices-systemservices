@@ -11,6 +11,7 @@ The SystemServices plugin is a comprehensive system management solution for RDK 
 - **Network Standby Mode**: Keep network interfaces active during standby for quick wake and remote management
 - **Wake Source Configuration**: Configure multiple wake triggers including IR remote, CEC, voice commands, Bluetooth, timers, and network packets
 - **Wakeup Reason Tracking**: Identify what triggered the last device wakeup for analytics and user experience optimization
+- **Deep Sleep Wake Tracing**: Start an OpenTelemetry span for Deep Sleep wakes triggered by IR, Bluetooth, RF4CE, the front panel, or voice
 - **Thermal Protection**: Monitor device temperature and receive notifications when thermal thresholds are exceeded
 
 ### Firmware Management
@@ -118,7 +119,7 @@ Real-time notifications for system state changes including power state transitio
 ## Deployment Considerations
 
 ### System Requirements
-- **WPEFramework**: Thunder R4.4+ compatible
+- **WPEFramework**: Thunder R4.4+ compatible; the plugin build requires the Thunder OpenTelemetry extension
 - **Operating System**: Linux-based RDK platform
 - **Required Services**: IARM Bus, Device Settings HAL, RFC service
 - **Optional Dependencies**: Deep Sleep HAL, Thermal Monitor (for advanced features)
