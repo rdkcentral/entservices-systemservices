@@ -869,11 +869,21 @@ MATCHER_P(MatchRequestStatus, data, "")
     data.ToString(expected);
     arg.ToString(actual);
 
-	JsonObject normalized;
-    normalized.FromString(actual);
-    normalized.ToString(actual);
-    TEST_LOG(" rec = %s, arg = %s",expected.c_str(),actual.c_str());
-    EXPECT_STREQ(expected.c_str(),actual.c_str());
+	// Compare field by field so the result does not depend on JSON key order
+    auto fields = data.Variants();
+    while (fields.Next()) {
+        const char* label = fields.Label();
+        EXPECT_TRUE(arg.HasLabel(label)) << "missing field: " << label;
+        if (arg.HasLabel(label)) {
+            EXPECT_STREQ(fields.Current().String().c_str(), arg.Get(label).String().c_str())
+                << "field: " << label;
+        }
+    }
+
+    auto received = arg.Variants();
+    while (received.Next()) {
+        EXPECT_TRUE(data.HasLabel(received.Label())) << "unexpected field: " << received.Label();
+    }
 
     return match;
 }
