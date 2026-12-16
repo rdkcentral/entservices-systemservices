@@ -865,7 +865,7 @@ Critical states are persisted to survive reboots:
 - Thermal Monitor (`ENABLE_THERMAL_PROTECTION`)
 - System Time Manager (`ENABLE_SYSTIMEMGR_SUPPORT`)
 - MFR HAL (`ENABLE_DEVICE_MANUFACTURER_INFO`)
-- Thunder OpenTelemetry (`${NAMESPACE}OpenTelemetry`, required only with `ENABLE_OPENTELEMETRY=ON`)
+- Thunder OpenTelemetry (`${NAMESPACE}OpenTelemetry`, required only when `ENABLE_OPENTELEMETRY=ON`)
 
 ### Runtime Dependencies
 
@@ -888,7 +888,7 @@ Conditional compilation flags control optional features:
 
 - `ENABLE_THERMAL_PROTECTION`: Enable thermal monitoring
 - `ENABLE_DEEP_SLEEP`: Enable deep sleep functionality
-- `ENABLE_OPENTELEMETRY`: Enable the `SystemServices DeepSleep Wakeup` span for user-triggered wakeups from deep sleep (default `OFF`)
+- `ENABLE_OPENTELEMETRY`: Enable OpenTelemetry tracing for deep sleep wakeups reported by PowerManager as IR, Bluetooth, RF4CE, front panel, or voice (default: `OFF`)
 - `ENABLE_DEVICE_MANUFACTURER_INFO`: Enable MFR data APIs
 - `ENABLE_SYSTIMEMGR_SUPPORT`: Enable system time manager integration
 - `ENABLE_XCONF_PARAMS`: Enable Xconf parameter retrieval
