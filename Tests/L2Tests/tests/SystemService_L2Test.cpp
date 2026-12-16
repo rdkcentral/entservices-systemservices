@@ -868,6 +868,10 @@ MATCHER_P(MatchRequestStatus, data, "")
 
     data.ToString(expected);
     arg.ToString(actual);
+
+	JsonObject normalized;
+    normalized.FromString(actual);
+    normalized.ToString(actual);
     TEST_LOG(" rec = %s, arg = %s",expected.c_str(),actual.c_str());
     EXPECT_STREQ(expected.c_str(),actual.c_str());
 
