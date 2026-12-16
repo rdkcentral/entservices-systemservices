@@ -868,25 +868,8 @@ MATCHER_P(MatchRequestStatus, data, "")
 
     data.ToString(expected);
     arg.ToString(actual);
-
-	// Compare field by field so the result does not depend on JSON key order
-    auto fields = data.Variants();
-    while (fields.Next()) {
-        const char* label = fields.Label();
-        EXPECT_TRUE(arg.HasLabel(label)) << "missing field: " << label;
-        if (arg.HasLabel(label)) {
-            std::string expectedValue;
-            std::string actualValue;
-            fields.Current().ToString(expectedValue);
-            arg.Get(label).ToString(actualValue);
-            EXPECT_EQ(expectedValue, actualValue) << "field: " << label;
-        }
-    }
-
-    auto received = arg.Variants();
-    while (received.Next()) {
-        EXPECT_TRUE(data.HasLabel(received.Label())) << "unexpected field: " << received.Label();
-    }
+    TEST_LOG(" rec = %s, arg = %s",expected.c_str(),actual.c_str());
+    EXPECT_STREQ(expected.c_str(),actual.c_str());
 
     return match;
 }
@@ -1077,7 +1060,7 @@ TEST_F(SystemService_L2Test,SystemServiceGetSetBlocklistFlag)
 
     // The JSON-RPC onBlocklistChanged event carries string values ("true"/"false"),
     // not booleans, because ISystemServices::INotification::OnBlocklistChanged takes string params.
-    message = "{\"oldBlocklistFlag\": \"true\",\"newBlocklistFlag\": \"false\"}";
+	message = "{\"newBlocklistFlag\": \"false\",\"oldBlocklistFlag\": \"true\"}";
     expected_status.FromString(message);
     EXPECT_CALL(async_handler, onBlocklistChanged(MatchRequestStatus(expected_status)))
         .WillOnce(Invoke(this, &SystemService_L2Test::onBlocklistChanged));
