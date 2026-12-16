@@ -6291,28 +6291,14 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_DeviceInfo_COMRPC)
 /* ------------------------------------------------------------------- *
  * GetPlatformConfiguration — "AccountInfo" query only                   *
  * Covers accountInfo.Load() full path without specific sub-field.      *
- *                                                                       *
- * AccountInfo::Load() creates a short-lived PlatformCapsData whose      *
- * DSHelper::Open()/Close() can race with the asynchronous RegisterJob   *
- * when DeviceSettings is not running. DeviceSettings is therefore       *
- * activated first so Open() completes synchronously; the test is        *
- * skipped if that plugin is not available in the L2 environment.        *
  * ------------------------------------------------------------------- */
 TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfo_COMRPC)
 {
-    if (ActivateService("org.rdk.DeviceSettings") != Core::ERROR_NONE) {
-        GTEST_SKIP() << "org.rdk.DeviceSettings not available; skipping to avoid DSHelper Open/Close race";
-    }
 
     if (CreateSystemServicesInterfaceObject() != Core::ERROR_NONE) {
         TEST_LOG("Invalid SystemServices_Client");
-        DeactivateService("org.rdk.DeviceSettings");
-        return;
     }
-    if (!m_controller_SystemServices || !m_SystemServicesPlugin) {
-        DeactivateService("org.rdk.DeviceSettings");
-        return;
-    }
+    if (!m_controller_SystemServices || !m_SystemServicesPlugin) return;
 
     TEST_LOG("SysImpl_GetPlatformConfiguration_AccountInfo: queries AccountInfo section");
 
@@ -6324,8 +6310,6 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfo_COMRPC
 
     m_SystemServicesPlugin->Release();
     m_controller_SystemServices->Release();
-
-    EXPECT_EQ(Core::ERROR_NONE, DeactivateService("org.rdk.DeviceSettings"));
 }
 
 /* ------------------------------------------------------------------- *
@@ -6354,25 +6338,15 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_DeviceInfoQuirks_C
 
 /* ------------------------------------------------------------------- *
  * GetPlatformConfiguration — "AccountInfo.x1DeviceId" sub-field        *
- *                                                                       *
- * DeviceSettings is activated first (and the test skipped if it is      *
- * unavailable) for the same DSHelper Open/Close race reason as above.   *
  * ------------------------------------------------------------------- */
 TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfoSub_COMRPC)
 {
-    if (ActivateService("org.rdk.DeviceSettings") != Core::ERROR_NONE) {
-        GTEST_SKIP() << "org.rdk.DeviceSettings not available; skipping to avoid DSHelper Open/Close race";
-    }
 
     if (CreateSystemServicesInterfaceObject() != Core::ERROR_NONE) {
         TEST_LOG("Invalid SystemServices_Client");
-        DeactivateService("org.rdk.DeviceSettings");
-        return;
     }
-    if (!m_controller_SystemServices || !m_SystemServicesPlugin) {
-        DeactivateService("org.rdk.DeviceSettings");
-        return;
-    }
+
+    if (!m_controller_SystemServices || !m_SystemServicesPlugin) return;
 
     TEST_LOG("GetPlatformConfiguration('AccountInfo.x1DeviceId'): sub-field");
 
@@ -6385,7 +6359,6 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfoSub_COM
     m_SystemServicesPlugin->Release();
     m_controller_SystemServices->Release();
 
-    EXPECT_EQ(Core::ERROR_NONE, DeactivateService("org.rdk.DeviceSettings"));
 }
 
 /* ------------------------------------------------------------------- *
