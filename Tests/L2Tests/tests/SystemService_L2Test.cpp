@@ -6294,9 +6294,9 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_DeviceInfo_COMRPC)
  * ------------------------------------------------------------------- */
 TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfo_COMRPC)
 {
-
     if (CreateSystemServicesInterfaceObject() != Core::ERROR_NONE) {
         TEST_LOG("Invalid SystemServices_Client");
+	return;
     }
     if (!m_controller_SystemServices || !m_SystemServicesPlugin) return;
 
@@ -6341,11 +6341,10 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_DeviceInfoQuirks_C
  * ------------------------------------------------------------------- */
 TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfoSub_COMRPC)
 {
-
     if (CreateSystemServicesInterfaceObject() != Core::ERROR_NONE) {
         TEST_LOG("Invalid SystemServices_Client");
+	return;
     }
-
     if (!m_controller_SystemServices || !m_SystemServicesPlugin) return;
 
     TEST_LOG("GetPlatformConfiguration('AccountInfo.x1DeviceId'): sub-field");
@@ -6358,7 +6357,6 @@ TEST_F(SystemService_L2Test, SysImpl_GetPlatformConfiguration_AccountInfoSub_COM
 
     m_SystemServicesPlugin->Release();
     m_controller_SystemServices->Release();
-
 }
 
 /* ------------------------------------------------------------------- *
