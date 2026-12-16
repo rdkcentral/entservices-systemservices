@@ -3141,7 +3141,7 @@ namespace WPEFramework
             params["currentPowerState"] = currentPowerState;
             LOGWARN("power state changed from '%s' to '%s'", currentPowerState.c_str(), powerState.c_str());
 
-#if ENABLE_OPENTELEMETRY
+
             if ("DEEP_SLEEP" == currentPowerState && "DEEP_SLEEP" != powerState && _powerManagerPlugin)
             {
                 WakeupReason wakeReason = WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_UNKNOWN;
@@ -3152,12 +3152,13 @@ namespace WPEFramework
                      wakeReason == WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_FRONTPANEL ||
                      wakeReason == WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_VOICE))
                 {
+#if ENABLE_OPENTELEMETRY                    
                     LOGINFO("User interaction wake from DEEP_SLEEP (reason=%d), capturing W3C trace context", static_cast<int>(wakeReason));
                     m_tracecontext = Core::JobContext::Instance().TraceContextW3C();
+#endif                    
                     params["userWakeup"] = true;
                 }
             }
-#endif
             dispatchEvent(SYSTEMSERVICES_EVT_ONSYSTEMPOWERSTATECHANGED, params);
         }
         
