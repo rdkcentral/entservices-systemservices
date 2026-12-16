@@ -32,6 +32,7 @@ find_library(PROCPS_LIBRARIES NAMES procps)
 
 if(ENABLE_OPENTELEMETRY)
     find_package(${NAMESPACE}OpenTelemetry REQUIRED)
+    target_compile_definitions(${PLUGIN_IMPLEMENTATION} PRIVATE ENABLE_OPENTELEMETRY)
 else()
     message(STATUS "OpenTelemetry support is disabled")
 endif()
@@ -76,8 +77,6 @@ set_target_properties(${PLUGIN_IMPLEMENTATION} PROPERTIES
         CXX_STANDARD_REQUIRED YES)
 
 target_compile_definitions(${PLUGIN_IMPLEMENTATION} PRIVATE MODULE_NAME=Plugin_${PLUGIN_NAME})
-
-target_compile_definitions(${PLUGIN_IMPLEMENTATION} PRIVATE ENABLE_OPENTELEMETRY)
 
 if (NOT RDK_SERVICES_L1_TEST)
     target_compile_options(${PLUGIN_IMPLEMENTATION} PRIVATE -Wno-error)
