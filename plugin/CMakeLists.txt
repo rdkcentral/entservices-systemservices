@@ -22,12 +22,19 @@ set(PLUGIN_IMPLEMENTATION ${MODULE_NAME}Implementation)
 set(PLUGIN_SYSTEM_AUTOSTART false CACHE STRING "To automatically start System plugin.")
 set(PLUGIN_SYSTEMSERVICE_STARTUPORDER "" CACHE STRING "To configure startup order of SystemServices plugin")
 
+option(ENABLE_OPENTELEMETRY "Enable OpenTelemetry support" OFF)
+
 find_package(${NAMESPACE}Plugins REQUIRED)
 find_package(${NAMESPACE}Definitions REQUIRED)
 find_package(CompileSettingsDebug CONFIG REQUIRED)
 find_package(${NAMESPACE}Helpers CONFIG REQUIRED)
-find_package(${NAMESPACE}OpenTelemetry REQUIRED)
 find_library(PROCPS_LIBRARIES NAMES procps)
+
+if(ENABLE_OPENTELEMETRY)
+    find_package(${NAMESPACE}OpenTelemetry REQUIRED)
+else()
+    message(STATUS "OpenTelemetry support is disabled")
+endif()
 
 find_package(Telemetry)
 
@@ -69,6 +76,8 @@ set_target_properties(${PLUGIN_IMPLEMENTATION} PROPERTIES
         CXX_STANDARD_REQUIRED YES)
 
 target_compile_definitions(${PLUGIN_IMPLEMENTATION} PRIVATE MODULE_NAME=Plugin_${PLUGIN_NAME})
+
+target_compile_definitions(${PLUGIN_IMPLEMENTATION} PRIVATE ENABLE_OPENTELEMETRY)
 
 if (NOT RDK_SERVICES_L1_TEST)
     target_compile_options(${PLUGIN_IMPLEMENTATION} PRIVATE -Wno-error)
@@ -139,8 +148,13 @@ target_link_libraries(${MODULE_NAME} PRIVATE ${NAMESPACE}::${NAMESPACE}Helpers)
 # Definitions supplies the DeviceSettings COM-RPC interface proxies.
 target_link_libraries(${PLUGIN_IMPLEMENTATION} PRIVATE
     ${NAMESPACE}Definitions::${NAMESPACE}Definitions
-    ${NAMESPACE}::${NAMESPACE}Helpers
-    ${NAMESPACE}OpenTelemetry::${NAMESPACE}OpenTelemetry)
+    ${NAMESPACE}::${NAMESPACE}Helpers)
+
+if(ENABLE_OPENTELEMETRY)
+    target_link_libraries(${PLUGIN_IMPLEMENTATION} PRIVATE
+        ${NAMESPACE}OpenTelemetry::${NAMESPACE}OpenTelemetry
+    )
+endif()
 
 #Add mock headers and SYSTIMEMGR support for L1 and L2 tests only
 if (RDK_SERVICES_L1_TEST OR RDK_SERVICE_L2_TEST)
