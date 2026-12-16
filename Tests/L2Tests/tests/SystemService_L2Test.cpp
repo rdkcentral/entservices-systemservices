@@ -875,8 +875,11 @@ MATCHER_P(MatchRequestStatus, data, "")
         const char* label = fields.Label();
         EXPECT_TRUE(arg.HasLabel(label)) << "missing field: " << label;
         if (arg.HasLabel(label)) {
-            EXPECT_STREQ(fields.Current().String().c_str(), arg.Get(label).String().c_str())
-                << "field: " << label;
+            std::string expectedValue;
+            std::string actualValue;
+            fields.Current().ToString(expectedValue);
+            arg.Get(label).ToString(actualValue);
+            EXPECT_EQ(expectedValue, actualValue) << "field: " << label;
         }
     }
 
