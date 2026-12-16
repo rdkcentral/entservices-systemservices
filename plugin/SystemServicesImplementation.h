@@ -392,7 +392,9 @@ namespace WPEFramework
             bool m_deepSleepInProgress;
             PluginHost::IShell* m_shellService { nullptr };
             regex_t m_regexUnallowedChars;
+#if ENABLE_OPENTELEMETRY
             Core::JobContext::W3CTraceContext m_tracecontext;
+#endif
             int m_FwUpdateState_LatestEvent;
             std::string m_powerStateBeforeReboot;
             bool m_powerStateBeforeRebootValid;
