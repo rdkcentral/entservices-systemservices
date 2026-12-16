@@ -1060,7 +1060,7 @@ TEST_F(SystemService_L2Test,SystemServiceGetSetBlocklistFlag)
 
     // The JSON-RPC onBlocklistChanged event carries string values ("true"/"false"),
     // not booleans, because ISystemServices::INotification::OnBlocklistChanged takes string params.
-    message = "{\"oldBlocklistFlag\": \"true\",\"newBlocklistFlag\": \"false\"}";
+	message = "{\"newBlocklistFlag\": \"false\",\"oldBlocklistFlag\": \"true\"}";
     expected_status.FromString(message);
     EXPECT_CALL(async_handler, onBlocklistChanged(MatchRequestStatus(expected_status)))
         .WillOnce(Invoke(this, &SystemService_L2Test::onBlocklistChanged));
