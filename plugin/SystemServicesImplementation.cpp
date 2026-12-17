@@ -318,7 +318,7 @@ std::string iarmModeToString(IARM_Bus_Daemon_SysMode_t& iarmMode)
     return MODE_NORMAL;
 }
 
-void stringToIarmMode(std::string mode, IARM_Bus_Daemon_SysMode_t& iarmMode)
+void stringToIarmMode(const std::string& mode, IARM_Bus_Daemon_SysMode_t& iarmMode)
 {
     if (MODE_WAREHOUSE == mode) {
         iarmMode = IARM_BUS_SYS_MODE_WAREHOUSE;
@@ -1751,7 +1751,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
 
-        bool SystemServicesImplementation::setPowerStateConversion(std::string powerState)
+        bool SystemServicesImplementation::setPowerStateConversion(const std::string& powerState)
         {
             Core::hresult status = Core::ERROR_GENERAL;
             WPEFramework::Exchange::IPowerManager::PowerState pwrMgrState;
@@ -1850,7 +1850,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
         
-        void SystemServicesImplementation::reportFirmwareUpdateInfoReceived(string firmwareUpdateVersion, int httpStatus, bool success, string firmwareVersion, string responseString)
+        void SystemServicesImplementation::reportFirmwareUpdateInfoReceived(const string& firmwareUpdateVersion, int httpStatus, bool success, const string& firmwareVersion, const string& responseString)
         {
             JsonObject params;
             params["status"] = httpStatus;
@@ -2093,10 +2093,10 @@ namespace WPEFramework
                 }
             }
             else if (getFileContent(FWDNLDSTATUS_FILE_NAME, lines)) {
+                const std::string delimiter = "|";
                 for (std::vector<std::string>::const_iterator i = lines.begin();
                         i != lines.end(); ++i) {
                     std::string line = *i;
-                    std::string delimiter = "|";
                     size_t pos = 0;
                     std::string token;
 
@@ -2368,7 +2368,7 @@ namespace WPEFramework
 		    return true;
 	    }
 
-	    bool SystemServicesImplementation::isRegionValid(string regionStr)
+	    bool SystemServicesImplementation::isRegionValid(const string& regionStr)
 	    {
 		    bool retVal = false;
 		    if(regionStr.length() < 7){
@@ -2731,7 +2731,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
 	    }
 
-	    uint32_t SystemServicesImplementation::writeTerritory(string territory, string region)
+	    uint32_t SystemServicesImplementation::writeTerritory(const string& territory, const string& region)
 	    {
 		    bool resp = false;
 		    ofstream outdata(TERRITORYFILE);
@@ -3114,7 +3114,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
 
-        void SystemServicesImplementation::OnSystemPowerStateChanged(string currentPowerState, string powerState)
+        void SystemServicesImplementation::OnSystemPowerStateChanged(const string& currentPowerState, const string& powerState)
         {
             if ("LIGHT_SLEEP" == powerState || "STANDBY" == powerState) {
                 if ("ON" == currentPowerState && m_logUploadBeforeDeepSleepEnabled) {
@@ -3162,7 +3162,7 @@ namespace WPEFramework
             dispatchEvent(SYSTEMSERVICES_EVT_ONSYSTEMPOWERSTATECHANGED, params);
         }
         
-        void SystemServicesImplementation::OnSystemModeChanged(string mode)
+        void SystemServicesImplementation::OnSystemModeChanged(const string& mode)
         {
             JsonObject params;
             params["mode"] = mode;
@@ -3194,7 +3194,7 @@ namespace WPEFramework
             }
         }
         
-        void SystemServicesImplementation::OnTemperatureThresholdChanged(string thresholdType, bool exceed, float temperature)
+        void SystemServicesImplementation::OnTemperatureThresholdChanged(const string& thresholdType, bool exceed, float temperature)
         {
             JsonObject params;
             params["thresholdType"] = thresholdType;
@@ -3213,7 +3213,7 @@ namespace WPEFramework
             }
         }
         
-        void SystemServicesImplementation::OnPwrMgrReboot(string requestedApp, string rebootReason)
+        void SystemServicesImplementation::OnPwrMgrReboot(const string& requestedApp, const string& rebootReason)
         {
             JsonObject params;
             params["requestedApp"] = requestedApp;
@@ -3423,7 +3423,7 @@ namespace WPEFramework
             dispatchEvent(SYSTEMSERVICES_EVT_ONFWPENDINGREBOOT, params);
         }
         
-        void SystemServicesImplementation::OnTerritoryChanged(string oldTerritory, string newTerritory, string oldRegion, string newRegion)
+        void SystemServicesImplementation::OnTerritoryChanged(const string& oldTerritory, const string& newTerritory, const string& oldRegion, const string& newRegion)
 	    {
 		    JsonObject params;
 		    params["oldTerritory"] = oldTerritory;
@@ -3437,7 +3437,7 @@ namespace WPEFramework
 		    dispatchEvent(SYSTEMSERVICES_EVT_ONTERRITORYCHANGED, params);
 	    }
 	
-	    void SystemServicesImplementation::OnTimeZoneDSTChanged(string oldTimeZone, string newTimeZone, string oldAccuracy, string newAccuracy)
+	    void SystemServicesImplementation::OnTimeZoneDSTChanged(const string& oldTimeZone, const string& newTimeZone, const string& oldAccuracy, const string& newAccuracy)
 	    {
 		    JsonObject params;
 		    params["oldTimeZone"] = oldTimeZone;
@@ -3513,8 +3513,9 @@ namespace WPEFramework
             char resolvedPath[PATH_MAX] = {0};
             if (realpath(entry.c_str(), resolvedPath) != nullptr) {
                 std::string zoneinfoPrefix(ZONEINFO_DIR);
-                if (std::string(resolvedPath) != zoneinfoPrefix &&
-                    std::string(resolvedPath).rfind(zoneinfoPrefix + "/", 0) != 0) {
+                const std::string resolved(resolvedPath);
+                if (resolved != zoneinfoPrefix &&
+                    resolved.rfind(zoneinfoPrefix + "/", 0) != 0) {
                     LOGERR("Timezone path escapes ZONEINFO_DIR: '%s' -> '%s'", entry.c_str(), resolvedPath);
                     return false;
                 }
