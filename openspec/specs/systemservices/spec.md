@@ -54,7 +54,7 @@ The plugin integrates with multiple RDK subsystems:
 - **REQ-PWR-003**: The plugin SHALL support network standby mode to keep network interfaces active during standby
 - **REQ-PWR-004**: The plugin SHALL allow configuration of wakeup sources per power state (IR, CEC, Voice, Bluetooth, Timer, Power Key, LAN, WiFi, RF4CE, Presence Detection)
 - **REQ-PWR-005**: The plugin SHALL track and report the reason for the last device wakeup
-- **REQ-PWR-006**: The plugin SHALL support thermal protection with configurable temperature thresholds
+- **REQ-PWR-006**: The plugin SHALL support thermal protection with configurable temperature thresholds where supported by PowerManager. In `THERMAL_STATUS_EVENT` builds, HAL/OEM policy owns the thresholds.
 - **REQ-PWR-007**: The plugin SHALL support deep sleep timer for scheduled wakeup
 - **REQ-PWR-008**: The plugin SHALL emit events on power state transitions and thermal threshold changes
 
@@ -421,7 +421,7 @@ The 66+ API methods are organized into seven major capability groups:
   - WiFi
   - RF4CE Remote
   - Presence Detection
-- **Wakeup Reason Tracking**: Identify what triggered the last device wakeup
+- **Wakeup Reason Tracking**: Identify what triggered the last device wakeup. With `CUSTOM_LGI` or `THERMAL_STATUS_EVENT` enabled in PowerManager, PowerManager records `TPS` as the reboot reason when the platform reports a thermal reset on wake from deep sleep.
 - **Thermal Protection**: Monitor temperature thresholds and receive alerts
 - **Deep Sleep Timer**: Schedule automatic wake from deep sleep
 
@@ -438,8 +438,8 @@ The 66+ API methods are organized into seven major capability groups:
 - `setPreferredStandbyMode(standbyMode)`: Set preferred standby mode
 - `setDeepSleepTimer(seconds)`: Schedule wake from deep sleep
 - `getCoreTemperature()`: Get device core temperature (requires ENABLE_THERMAL_PROTECTION)
-- `getTemperatureThresholds()`: Get thermal threshold configuration
-- `setTemperatureThresholds(thresholds)`: Set thermal warning/critical thresholds
+- `getTemperatureThresholds()`: Get thermal threshold configuration; unavailable when PowerManager is built with `THERMAL_STATUS_EVENT`
+- `setTemperatureThresholds(thresholds)`: Set thermal warning/critical thresholds; unavailable when PowerManager is built with `THERMAL_STATUS_EVENT`
 - `getPowerStateBeforeReboot()`: Get power state before last reboot
 - `getPowerStateIsManagedByDevice()`: Check if power is device-managed
 
