@@ -112,12 +112,19 @@ jobs:
           path: entservices-systemservices
           ref: develop
 
+      - name: Checkout entservices-testframework for workflows
+        uses: actions/checkout@v3
+        with:
+          repository: rdkcentral/entservices-testframework
+          path: entservices-testframework-workflows
+          ref: topic/RDKEMW-30666-1
+
       - name: Checkout entservices-testframework
         uses: actions/checkout@v3
         with:
           repository: rdkcentral/entservices-testframework
           path: entservices-testframework
-          ref: topic/RDKEMW-30666-1
+          ref: develop
 
       - name: Checkout rdk-halif-device_settings
         uses: actions/checkout@v3
@@ -127,7 +134,7 @@ jobs:
           ref: 6.0.1
 
       - name: Build Thunder and APIs
-        uses: ./entservices-testframework/.github/actions/l2-build-thunder
+        uses: ./entservices-testframework-workflows/.github/actions/l2-build-thunder
         with:
           thunder_commit_sha: ${{ env.THUNDER_COMMIT_SHA }}
           thunder_tools_commit_sha: ${{ env.THUNDER_TOOLS_COMMIT_SHA }}
@@ -222,7 +229,7 @@ jobs:
         run: echo "TOOLCHAIN_FILE=$GITHUB_WORKSPACE/entservices-testframework/Tests/gcc-with-coverage.cmake" >> $GITHUB_ENV
 
       - name: Build googletest
-        uses: ./entservices-testframework/.github/actions/l2-build-googletest
+        uses: ./entservices-testframework-workflows/.github/actions/l2-build-googletest
         with:
           build_type: ${{ env.BUILD_TYPE }}
 
@@ -247,7 +254,7 @@ jobs:
           cmake --install build/mocks
 
       - name: Build entservices-helper
-        uses: ./entservices-testframework/.github/actions/l2-build-entservices-helpers
+        uses: ./entservices-testframework-workflows/.github/actions/l2-build-entservices-helpers
         with:
           build_type: ${{ env.BUILD_TYPE }}
           enable_opentelemetry: 'true'
