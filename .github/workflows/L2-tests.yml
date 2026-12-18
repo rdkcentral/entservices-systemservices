@@ -114,14 +114,6 @@ jobs:
           path: rdk-halif-device_settings
           ref: 6.0.1
 
-      - name: Checkout googletest
-        if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@v3
-        with:
-          repository: google/googletest
-          path: googletest
-          ref: v1.15.0
-
       - name: Build Thunder and APIs
         uses: ./entservices-testframework/.github/actions/l2-build-thunder
         with:
@@ -218,22 +210,9 @@ jobs:
         run: echo "TOOLCHAIN_FILE=$GITHUB_WORKSPACE/entservices-testframework/Tests/gcc-with-coverage.cmake" >> $GITHUB_ENV
 
       - name: Build googletest
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: >
-          cmake -G Ninja
-          -S "$GITHUB_WORKSPACE/googletest"
-          -B build/googletest
-          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
-          -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
-          -DGENERIC_CMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
-          -DBUILD_TYPE=Debug
-          -DBUILD_GMOCK=ON
-          -DBUILD_SHARED_LIBS=OFF
-          -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-          &&
-          cmake --build build/googletest -j8
-          &&
-          cmake --install build/googletest
+        uses: ./entservices-testframework/.github/actions/l2-build-googletest
+        with:
+          build_type: ${{ env.BUILD_TYPE }}
 
       - name: Build mocks
         run: >
@@ -255,34 +234,11 @@ jobs:
           &&
           cmake --install build/mocks
 
-      - name: Checkout entservices-helpers
-        uses: actions/checkout@v3
+      - name: Build entservices-helper
+        uses: ./entservices-testframework/.github/actions/l2-build-entservices-helpers
         with:
-          repository: rdkcentral/entservices-helpers
-          path: entservices-helpers
-          ref: develop
-
-      - name: Build entservices-helpers
-        run: >
-          cmake -G Ninja
-          -S "$GITHUB_WORKSPACE/entservices-helpers"
-          -B build/entservices-helpers
-          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
-          -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
-          -DUSE_THUNDER_R4=ON
-          -DHIDE_NON_EXTERNAL_SYMBOLS=OFF
-          -DPLUGIN_HELPERS=ON
-          -DENABLE_OPENTELEMETRY=ON
-          "-DCMAKE_CXX_FLAGS=
-          -I$GITHUB_WORKSPACE/entservices-testframework/Tests/headers
-          -I$GITHUB_WORKSPACE/entservices-testframework/Tests/headers/rdk/iarmbus
-          -I$GITHUB_WORKSPACE/entservices-testframework/Tests/mocks
-          -include $GITHUB_WORKSPACE/entservices-testframework/Tests/mocks/tr181api.h
-          -include $GITHUB_WORKSPACE/entservices-testframework/Tests/mocks/Iarm.h"
-          &&
-          cmake --build build/entservices-helpers
-          &&
-          cmake --install build/entservices-helpers
+          build_type: ${{ env.BUILD_TYPE }}
+          enable_opentelemetry: 'true'
 
       - name: Build entservices-powermanager
         run: >
