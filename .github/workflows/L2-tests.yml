@@ -86,10 +86,22 @@ jobs:
           path: entservices-migration
           ref: develop
 
-      - name: Checkout entservices-systemservices
+      - name: Check for existing entservices-systemservices
         if: ${{ inputs.caller_source == 'local' }}
+        id: systemservices-directory
+        shell: bash
+        run: |
+          if [ -d "$GITHUB_WORKSPACE/entservices-systemservices" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout entservices-systemservices
+        if: ${{ inputs.caller_source == 'local' && steps.systemservices-directory.outputs.exists != 'true' }}
         uses: actions/checkout@v3
         with:
+          repository: rdkcentral/entservices-systemservices
           path: entservices-systemservices
 
       - name: Checkout entservices-systemservices-testframework
