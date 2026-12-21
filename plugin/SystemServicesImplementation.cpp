@@ -233,6 +233,9 @@ bool stageSafeSplashScreen(const std::string& input, std::string& stagedPath)
 #define BLOCKLIST "blocklist"
 #define MIGRATIONSTATUS "/opt/secure/persistent/MigrationStatus"
 #define TR181_MIGRATIONSTATUS "Device.DeviceInfo.Migration.MigrationStatus"
+#define SYSTEM_POWER_MODE_TEST_FILE "/opt/systemtest1"
+#define SYSTEM_POWER_MODE_TEST_FILE_2 "/opt/systemtest2"
+#define SYSTEM_POWER_MODE_TEST_FILE_3 "/opt/systemtest3"
 
 /**
  * @struct firmwareUpdate
@@ -369,6 +372,8 @@ namespace WPEFramework
             , _pwrMgrNotification(*this)
             , _registeredEventHandlers(false)
             , _powerModeClientId(0)
+            , _powerModeTest2ClientId(0)
+            , _powerModeTest3ClientId(0)
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
             , m_iarmEventHandlersRegistered(false)
 #endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
@@ -421,8 +426,12 @@ namespace WPEFramework
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IRebootNotification>());
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModeChangedNotification>());		
                 _powerManagerPlugin->RemovePowerModePreChangeClient(_powerModeClientId);
+                _powerManagerPlugin->RemovePowerModePreChangeClient(_powerModeTest2ClientId);
+                _powerManagerPlugin->RemovePowerModePreChangeClient(_powerModeTest3ClientId);
                 _powerManagerPlugin->Unregister(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModePreChangeNotification>());
                 _powerModeClientId = 0;
+                _powerModeTest2ClientId = 0;
+                _powerModeTest3ClientId = 0;
                 _powerManagerPlugin.Reset();
             }
 
@@ -631,9 +640,12 @@ namespace WPEFramework
                 _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModeChangedNotification>());
                 _powerManagerPlugin->Register(_pwrMgrNotification.baseInterface<Exchange::IPowerManager::IModePreChangeNotification>());
                 _powerManagerPlugin->AddPowerModePreChangeClient("SystemServices", _powerModeClientId);
+                _powerManagerPlugin->AddPowerModePreChangeClient("SystemServices-Test2", _powerModeTest2ClientId);
+                _powerManagerPlugin->AddPowerModePreChangeClient("SystemServices-Test3", _powerModeTest3ClientId);
             }
 
-            LOGDBG("Event handlers registered: %s _powerModeClientId: %u", _registeredEventHandlers ? "true" : "false", _powerModeClientId);
+            LOGDBG("Event handlers registered: %s clientIds: %u, %u, %u",
+                _registeredEventHandlers ? "true" : "false", _powerModeClientId, _powerModeTest2ClientId, _powerModeTest3ClientId);
         }
 
         void SystemServicesImplementation::OnPowerModeChanged(const PowerState currentState, const PowerState newState)
@@ -658,7 +670,21 @@ namespace WPEFramework
         void SystemServicesImplementation::OnPowerModePreChange(const PowerState currentState, const PowerState newState, const int transactionId, const int stateChangeAfter)
         {
             LOGINFO("Scheduling PowerModePreChange processing on a worker thread");
-             _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeClientId, transactionId, 1);
+            if (Utils::fileExists(SYSTEM_POWER_MODE_TEST_FILE)) {
+                const Core::hresult delayResult = _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeClientId, transactionId, 1);
+                LOGINFO("Temporary PowerModePreChange delay validation: file=%s, transactionId=%d, result=%u",
+                    SYSTEM_POWER_MODE_TEST_FILE, transactionId, delayResult);
+            }
+            if (Utils::fileExists(SYSTEM_POWER_MODE_TEST_FILE_2)) {
+                const Core::hresult delayResult = _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeTest2ClientId, transactionId, 2);
+                LOGINFO("Temporary PowerModePreChange delay validation: file=%s, clientId=%u, transactionId=%d, result=%u",
+                    SYSTEM_POWER_MODE_TEST_FILE_2, _powerModeTest2ClientId, transactionId, delayResult);
+            }
+            if (Utils::fileExists(SYSTEM_POWER_MODE_TEST_FILE_3)) {
+                const Core::hresult delayResult = _powerManagerPlugin->DelayPowerModeChangeBy(_powerModeTest3ClientId, transactionId, 3);
+                LOGINFO("Temporary PowerModePreChange delay validation: file=%s, clientId=%u, transactionId=%d, result=%u",
+                    SYSTEM_POWER_MODE_TEST_FILE_3, _powerModeTest3ClientId, transactionId, delayResult);
+            }
             Core::IWorkerPool::Instance().Submit(PowerModePreChangeJob::Create(this, currentState, newState, transactionId, stateChangeAfter));
             return;
         }
@@ -700,7 +726,14 @@ namespace WPEFramework
 #endif /* defined(USE_IARMBUS) || defined(USE_IARM_BUS) */
             }
             LOGINFO("Power mode change completed for client ID: %u", _powerModeClientId);
-            _powerManagerPlugin->PowerModePreChangeComplete(_powerModeClientId, transactionId);
+            const Core::hresult ackResult = _powerManagerPlugin->PowerModePreChangeComplete(_powerModeClientId, transactionId);
+            LOGINFO("Temporary PowerModePreChange ACK validation: transactionId=%d, result=%u", transactionId, ackResult);
+            const Core::hresult ackResult2 = _powerManagerPlugin->PowerModePreChangeComplete(_powerModeTest2ClientId, transactionId);
+            LOGINFO("Temporary PowerModePreChange ACK validation: file=%s, clientId=%u, transactionId=%d, result=%u",
+                SYSTEM_POWER_MODE_TEST_FILE_2, _powerModeTest2ClientId, transactionId, ackResult2);
+            const Core::hresult ackResult3 = _powerManagerPlugin->PowerModePreChangeComplete(_powerModeTest3ClientId, transactionId);
+            LOGINFO("Temporary PowerModePreChange ACK validation: file=%s, clientId=%u, transactionId=%d, result=%u",
+                SYSTEM_POWER_MODE_TEST_FILE_3, _powerModeTest3ClientId, transactionId, ackResult3);
         }
 
         std::string SystemServicesImplementation::powerModeEnumToString(PowerState state)

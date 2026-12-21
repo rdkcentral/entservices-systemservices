@@ -373,6 +373,8 @@ namespace WPEFramework
             static cSettings m_temp_settings;
             PowerManagerInterfaceRef _powerManagerPlugin;
             uint32_t _powerModeClientId;
+            uint32_t _powerModeTest2ClientId;
+            uint32_t _powerModeTest3ClientId;
             Core::Sink<PowerManagerNotification> _pwrMgrNotification;
             bool _registeredEventHandlers;
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
