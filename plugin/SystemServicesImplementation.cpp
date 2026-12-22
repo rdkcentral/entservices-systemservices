@@ -78,7 +78,9 @@
 #include "UtilsfileExists.h"
 #include "UtilsgetFileContent.h"
 #include "UtilsProcess.h"
+#ifdef ENABLE_OPENTELEMETRY
 #include "UtilsOpenTelemetry.h"
+#endif
 
 using namespace std;
 using namespace WPEFramework;
@@ -397,17 +399,20 @@ namespace WPEFramework
             if (regcomp_ret != 0) {
                 LOGERR("Failed to compile regex pattern");
             }
-
+#if ENABLE_OPENTELEMETRY
             LOGINFO("Utils::OpenTelemetry::init called");
             Utils::OpenTelemetry::init();
             LOGINFO("Utils::OpenTelemetry::init returned");
+#endif
         }
 
         SystemServicesImplementation::~SystemServicesImplementation()
         {
+#if ENABLE_OPENTELEMETRY
             LOGINFO("Utils::OpenTelemetry::uninit called");
             Utils::OpenTelemetry::uninit();
             LOGINFO("Utils::OpenTelemetry::uninit returned");
+#endif
             regfree (&m_regexUnallowedChars);
 
             if (_powerManagerPlugin) {
@@ -805,6 +810,7 @@ namespace WPEFramework
                     string powerState = params["powerState"].String();
                     string currentPowerState = params["currentPowerState"].String();
 
+#if ENABLE_OPENTELEMETRY
                     if (params["userWakeup"].Boolean())
                     {
                         Core::JobContext::Instance().TraceContextW3C() = m_tracecontext;
@@ -812,6 +818,7 @@ namespace WPEFramework
                         LOGINFO("OpenTelemetry StartSpan SystemServices DeepSleep Wakeup");
                         auto span = WPEFramework::Telemetry::OpenTelemetry::Instance().StartSpan("SystemServices DeepSleep Wakeup");
                     }
+#endif
 
                     while (index != _systemServicesNotification.end()) 
                     {
@@ -3133,6 +3140,8 @@ namespace WPEFramework
             params["powerState"] = powerState;
             params["currentPowerState"] = currentPowerState;
             LOGWARN("power state changed from '%s' to '%s'", currentPowerState.c_str(), powerState.c_str());
+
+
             if ("DEEP_SLEEP" == currentPowerState && "DEEP_SLEEP" != powerState && _powerManagerPlugin)
             {
                 WakeupReason wakeReason = WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_UNKNOWN;
@@ -3143,8 +3152,10 @@ namespace WPEFramework
                      wakeReason == WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_FRONTPANEL ||
                      wakeReason == WPEFramework::Exchange::IPowerManager::WAKEUP_REASON_VOICE))
                 {
+#if ENABLE_OPENTELEMETRY                    
                     LOGINFO("User interaction wake from DEEP_SLEEP (reason=%d), capturing W3C trace context", static_cast<int>(wakeReason));
                     m_tracecontext = Core::JobContext::Instance().TraceContextW3C();
+#endif                    
                     params["userWakeup"] = true;
                 }
             }
