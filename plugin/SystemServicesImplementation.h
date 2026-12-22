@@ -430,7 +430,7 @@ namespace WPEFramework
             bool isStrAlphaUpper(string strVal);
             bool isRegionValid(string regionStr);
             uint32_t writeTerritory(string territory, string region);
-            bool setPowerStateConversion(std::string powerState);
+            bool setPowerStateConversion(std::string powerState, const std::string& reason);
 
 #if defined(USE_IARMBUS) || defined(USE_IARM_BUS)
             void InitializeIARM();

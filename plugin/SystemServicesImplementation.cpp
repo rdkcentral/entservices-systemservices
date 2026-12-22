@@ -1728,7 +1728,7 @@ namespace WPEFramework
 
                 if (powerState == "LIGHT_SLEEP" || powerState == "DEEP_SLEEP") {
 
-                    retVal = setPowerStateConversion(powerState);
+                    retVal = setPowerStateConversion(powerState, reason);
 
                     outfile.open(STANDBY_REASON_FILE, ios::out);
                     if (outfile.is_open()) {
@@ -1740,7 +1740,7 @@ namespace WPEFramework
                     }
 
                 } else {
-                    retVal = setPowerStateConversion(powerState);
+                    retVal = setPowerStateConversion(powerState, reason);
                 }
                 m_current_state = powerState;
             } else {
@@ -1751,7 +1751,7 @@ namespace WPEFramework
             return Core::ERROR_NONE;
         }
 
-        bool SystemServicesImplementation::setPowerStateConversion(std::string powerState)
+        bool SystemServicesImplementation::setPowerStateConversion(std::string powerState, const std::string& reason)
         {
             Core::hresult status = Core::ERROR_GENERAL;
             WPEFramework::Exchange::IPowerManager::PowerState pwrMgrState;
@@ -1772,7 +1772,7 @@ namespace WPEFramework
             ASSERT (_powerManagerPlugin);
 
             if (_powerManagerPlugin) {
-                status = _powerManagerPlugin->SetPowerState(keyCode, pwrMgrState, "random");
+                status = _powerManagerPlugin->SetPowerState(keyCode, pwrMgrState, reason);
             }
 
             if (status == Core::ERROR_GENERAL)
