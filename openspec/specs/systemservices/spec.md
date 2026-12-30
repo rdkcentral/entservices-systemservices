@@ -57,6 +57,7 @@ The plugin integrates with multiple RDK subsystems:
 - **REQ-PWR-006**: The plugin SHALL support thermal protection with configurable temperature thresholds
 - **REQ-PWR-007**: The plugin SHALL support deep sleep timer for scheduled wakeup
 - **REQ-PWR-008**: The plugin SHALL emit events on power state transitions and thermal threshold changes
+- **REQ-PWR-009**: The plugin SHALL start the OpenTelemetry span `SystemServices DeepSleep Wakeup` only when leaving `DEEP_SLEEP` and PowerManager reports IR, BLUETOOTH, RF4CE, FRONTPANEL, or VOICE as the wakeup reason. The plugin SHALL capture the W3C trace context in the PowerManager callback and restore it in the SystemServices dispatch worker before starting the span, without changing the power-state event payload.
 
 #### Firmware Management
 - **REQ-FW-001**: The plugin SHALL initiate firmware update processes via updateFirmware() API
@@ -854,6 +855,7 @@ Critical states are persisted to survive reboots:
 
 **Required:**
 - WPEFramework (Thunder) R4.4+
+- Thunder OpenTelemetry (`${NAMESPACE}OpenTelemetry`) and entservices-helpers with OpenTelemetry support
 - IARM Bus library
 - Device Settings HAL
 - RFC library
