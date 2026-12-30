@@ -172,8 +172,10 @@ void PlatformCapsData::AddDashExclusionList(std::map <string, std::list <string>
 
   auto properties = getDeviceProperties();
 
-  if ((properties.find("ONLY_AVE_SUPPORTED") == properties.end()) ||
-      (properties.find("DISABLE_DASH_SUPPORT") == properties.end())) {
+  static const std::string onlyAveSupportedKey("ONLY_AVE_SUPPORTED");
+  static const std::string disableDashSupportKey("DISABLE_DASH_SUPPORT");
+  if ((properties.find(onlyAveSupportedKey) == properties.end()) ||
+      (properties.find(disableDashSupportKey) == properties.end())) {
     string str;
 
     if (getRFC(
@@ -405,7 +407,8 @@ std::map<string, uint8_t> PlatformCapsData::DeviceCapsFeatures() const {
   result["rdk_rne"] = 1;
 #endif
 
-  it = properties.find("UHD_4K_DECODE");
+  static const std::string uhd4kDecodeKey("UHD_4K_DECODE");
+  it = properties.find(uhd4kDecodeKey);
   if (it != properties.end()) {
     result["uhd_4k_decode"] = atoi(it->second.c_str());
   } else {
